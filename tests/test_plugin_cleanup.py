@@ -1,0 +1,246 @@
+"""Tests for scripts/plugin-cleanup.py. Run: python3 -m unittest discover -s tests"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+import zipfile
+
+SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "plugin-cleanup.py")
+
+REGISTRY = textwrap.dedent("""\
+    removed:
+      - {artifactId: old-ui, removedIn: x, reason: gone, risk: ui-only}
+      - {artifactId: old-lib, removedIn: x, reason: gone, risk: ui-only}
+      - {artifactId: old-step, removedIn: x, reason: gone, risk: job-config, jobConfigPatterns: ["com.example.oldstep."]}
+      - {artifactId: renamed, removedIn: x, reason: renamed, risk: ui-only, requiresInstalled: [new-name]}
+      - {artifactId: back-again, removedIn: x, reason: gone, risk: ui-only}
+    """)
+
+
+def manifest(deps=""):
+    lines = ["Manifest-Version: 1.0"]
+    if deps:
+        # Wrap like a real manifest: 72 bytes per line, continuation lines start with a space.
+        header = f"Plugin-Dependencies: {deps}"
+        lines.append(header[:72])
+        rest = header[72:]
+        while rest:
+            lines.append(" " + rest[:71])
+            rest = rest[71:]
+    return "\r\n".join(lines) + "\r\n"
+
+
+class Home:
+    def __init__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        self.home = os.path.join(self.root, "home")
+        self.plugins = os.path.join(self.home, "plugins")
+        self.ref = os.path.join(self.root, "ref")
+        os.makedirs(self.plugins)
+        os.makedirs(os.path.join(self.ref, "plugins"))
+        self.registry = os.path.join(self.root, "removed-plugins.yaml")
+        with open(self.registry, "w") as f:
+            f.write(REGISTRY)
+
+    def plugin(self, name, deps="", disabled=False, exploded=False, shipped=False):
+        path = os.path.join(self.plugins, name + ".jpi")
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("META-INF/MANIFEST.MF", manifest(deps))
+        if disabled:
+            open(path + ".disabled", "w").close()
+        if exploded:
+            os.makedirs(os.path.join(self.plugins, name, "META-INF"))
+            with open(os.path.join(self.plugins, name, "META-INF", "MANIFEST.MF"), "w") as f:
+                f.write(manifest(deps))
+        if shipped:
+            open(os.path.join(self.ref, "plugins", name + ".jpi"), "w").close()
+
+    def job(self, name, xml):
+        d = os.path.join(self.home, "jobs", name)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "config.xml"), "w") as f:
+            f.write(xml)
+
+    def run(self, version="v1", **env):
+        e = {k: v for k, v in os.environ.items() if not k.startswith("CIINABOX_") and k not in ("JAVA_OPTS", "JENKINS_JAVA_OPTS")}
+        e.update(JENKINS_HOME=self.home, REF=self.ref, CIINABOX_REMOVED_PLUGINS_FILE=self.registry, CIINABOX_DISTRIBUTION_VERSION=version)
+        e.update(env)
+        p = subprocess.run([sys.executable, SCRIPT], env=e, capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+        return p.stdout
+
+    def exists(self, name):
+        return os.path.exists(os.path.join(self.plugins, name + ".jpi"))
+
+    def disabled(self, name):
+        return os.path.exists(os.path.join(self.plugins, name + ".jpi.disabled"))
+
+    def state(self):
+        with open(os.path.join(self.home, ".ciinabox", "plugin-cleanup.json")) as f:
+            return json.load(f)
+
+
+class PluginCleanupTest(unittest.TestCase):
+    def setUp(self):
+        self.h = Home()
+        self.addCleanup(self.h.tmp.cleanup)
+
+    def test_disable_then_remove_on_a_later_version(self):
+        self.h.plugin("old-ui", exploded=True)
+        for marker in (".pinned", ".version_from_image"):
+            open(os.path.join(self.h.plugins, "old-ui.jpi" + marker), "w").close()
+        self.h.plugin("git")
+        out = self.h.run("v1")
+        self.assertIn("disable old-ui", out)
+        self.assertTrue(self.h.disabled("old-ui"))
+        self.assertEqual(self.h.state()["disabled"]["old-ui"]["version"], "v1")
+
+        out = self.h.run("v1")  # same version: stays disabled
+        self.assertIn("leave old-ui disabled", out)
+        self.assertTrue(self.h.exists("old-ui"))
+
+        out = self.h.run("v2")
+        self.assertIn("remove old-ui", out)
+        self.assertFalse(self.h.exists("old-ui"))
+        self.assertFalse(self.h.disabled("old-ui"))
+        self.assertFalse(os.path.exists(os.path.join(self.h.plugins, "old-ui")))
+        self.assertEqual([f for f in os.listdir(self.h.plugins) if f.startswith("old-ui")], [])
+        self.assertNotIn("old-ui", self.h.state()["disabled"])
+        self.assertTrue(self.h.exists("git"))
+
+    def test_unknown_version_never_removes(self):
+        self.h.plugin("old-ui")
+        self.h.run("")
+        out = self.h.run("")
+        self.assertIn("leave old-ui disabled", out)
+        self.assertTrue(self.h.exists("old-ui"))
+
+    def test_keep_setting_from_env_and_java_opts(self):
+        self.h.plugin("old-ui")
+        self.h.plugin("old-lib")
+        out = self.h.run(CIINABOX_KEEP_PLUGINS="old-ui", JAVA_OPTS="-Xmx1g -Dciinabox.pluginCleanup.keep=old-lib")
+        self.assertFalse(self.h.disabled("old-ui"))  # env wins over JAVA_OPTS for the same setting
+        self.assertTrue(self.h.disabled("old-lib"))
+        self.assertIn("keep old-ui: in the keep setting", out)
+
+        h = Home()
+        self.addCleanup(h.tmp.cleanup)
+        h.plugin("old-lib")
+        out = h.run(JAVA_OPTS="-Dfoo=bar -Dciinabox.pluginCleanup.keep=old-lib,other")
+        self.assertFalse(h.disabled("old-lib"))
+        self.assertIn("keep old-lib: in the keep setting", out)
+
+    def test_job_config_usage_keeps_plugin(self):
+        self.h.plugin("old-step")
+        self.h.job("app", "<project><publishers><com.example.oldstep.Publisher/></publishers></project>")
+        out = self.h.run()
+        self.assertIn("keep old-step: still in use", out)
+        self.assertIn("jobs/app/config.xml", out)
+        self.assertFalse(self.h.disabled("old-step"))
+
+    def test_job_config_without_usage_is_disabled(self):
+        self.h.plugin("old-step")
+        self.h.job("app", "<project><builders/></project>")
+        os.makedirs(os.path.join(self.h.home, "jobs", "app", "builds", "1"))
+        with open(os.path.join(self.h.home, "jobs", "app", "builds", "1", "build.xml"), "w") as f:
+            f.write("com.example.oldstep.Action")  # build records are ignored
+        self.h.run()
+        self.assertTrue(self.h.disabled("old-step"))
+
+    def test_required_by_enabled_plugin_is_kept(self):
+        self.h.plugin("old-lib")
+        self.h.plugin("customer-thing", deps="old-lib:1.0,other-optional:2.0;resolution:=optional")
+        out = self.h.run()
+        self.assertIn("keep old-lib: required by customer-thing", out)
+        self.assertFalse(self.h.disabled("old-lib"))
+
+    def test_optional_dependency_does_not_keep(self):
+        self.h.plugin("old-lib")
+        self.h.plugin("customer-thing", deps="old-lib:1.0;resolution:=optional")
+        self.h.run()
+        self.assertTrue(self.h.disabled("old-lib"))
+
+    def test_chain_of_candidates_is_disabled_together(self):
+        self.h.plugin("old-lib")
+        self.h.plugin("old-ui", deps="old-lib:1.0")
+        self.h.run()
+        self.assertTrue(self.h.disabled("old-lib"))
+        self.assertTrue(self.h.disabled("old-ui"))
+
+    def test_wrapped_manifest_dependencies(self):
+        long_deps = ",".join(f"some-long-plugin-name-{i}:1.{i}" for i in range(6)) + ",old-lib:3.0"
+        self.h.plugin("old-lib")
+        self.h.plugin("customer-thing", deps=long_deps, exploded=True)
+        out = self.h.run()
+        self.assertIn("keep old-lib: required by customer-thing", out)
+
+    def test_shipped_again_is_kept(self):
+        self.h.plugin("back-again", shipped=True)
+        out = self.h.run()
+        self.assertIn("keep back-again: the current image ships it", out)
+        self.assertFalse(self.h.disabled("back-again"))
+
+    def test_requires_installed(self):
+        self.h.plugin("renamed")
+        out = self.h.run()
+        self.assertIn("keep renamed: needs new-name installed and enabled first", out)
+        self.h.plugin("new-name")
+        self.h.run()
+        self.assertTrue(self.h.disabled("renamed"))
+
+    def test_reenabled_by_hand_is_left_alone(self):
+        self.h.plugin("old-ui")
+        self.h.run("v1")
+        os.remove(os.path.join(self.h.plugins, "old-ui.jpi.disabled"))
+        out = self.h.run("v2")
+        self.assertIn("keep old-ui: re-enabled by hand", out)
+        self.assertTrue(self.h.exists("old-ui"))
+        self.assertFalse(self.h.disabled("old-ui"))
+
+    def test_already_disabled_is_adopted(self):
+        self.h.plugin("old-ui", disabled=True)
+        out = self.h.run("v1")
+        self.assertIn("adopt old-ui", out)
+        self.h.run("v2")
+        self.assertFalse(self.h.exists("old-ui"))
+
+    def test_dry_run_changes_nothing(self):
+        self.h.plugin("old-ui")
+        out = self.h.run(CIINABOX_PLUGIN_CLEANUP="dry-run")
+        self.assertIn("would disable old-ui", out)
+        self.assertFalse(self.h.disabled("old-ui"))
+        self.assertFalse(os.path.exists(os.path.join(self.h.home, ".ciinabox")))
+
+    def test_off(self):
+        self.h.plugin("old-ui")
+        out = self.h.run(JAVA_OPTS="-Dciinabox.pluginCleanup=off")
+        self.assertIn("off", out)
+        self.assertFalse(self.h.disabled("old-ui"))
+
+    def test_remove_setting_for_customer_installed_plugin(self):
+        self.h.plugin("customer-thing")
+        self.h.run("v1", CIINABOX_REMOVE_PLUGINS="customer-thing")
+        self.assertTrue(self.h.disabled("customer-thing"))
+        self.h.run("v2", CIINABOX_REMOVE_PLUGINS="customer-thing")
+        self.assertFalse(self.h.exists("customer-thing"))
+
+    def test_new_controller_without_plugins_dir(self):
+        os.rmdir(self.h.plugins)
+        out = self.h.run()
+        self.assertIn("nothing to do", out)
+
+    def test_errors_never_block_startup(self):
+        self.h.plugin("old-ui")
+        with open(self.h.registry, "w") as f:
+            f.write("removed: [unclosed")
+        out = self.h.run()
+        self.assertIn("error, skipping cleanup", out)
+        self.assertFalse(self.h.disabled("old-ui"))
+
+
+if __name__ == "__main__":
+    unittest.main()
