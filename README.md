@@ -80,7 +80,7 @@ Jenkins keeps every plugin it has ever installed in `JENKINS_HOME/plugins`, whic
 `removed-plugins.yaml` lists every plugin the distribution used to ship, with the release that dropped it, why, and how risky removal is. At startup, before Jenkins loads anything, `ciinabox-plugin-cleanup` (run by the image entrypoint) works through that list:
 
 1. **Disable.** On the first start with a release that lists the plugin, it writes `<name>.jpi.disabled` and records the release in `JENKINS_HOME/.ciinabox/plugin-cleanup.json`. To undo this, delete the `.disabled` file and restart. The cleanup then leaves the plugin alone for good.
-2. **Remove.** On a start with a *later* release, it deletes the plugin's `.jpi`/`.hpi`, its unpacked folder and its marker files, if the plugin is still disabled.
+2. **Remove.** On a start with a *later* release, it deletes the plugin's `.jpi`/`.hpi`, its unpacked folder and its marker files, if the plugin is still disabled. Releases are compared in order (`2.580.3-b2` is later than `2.580.3-b1`, `2.601.1-b1` later than both), so going back to an older release never removes anything. Snapshot images (`snapshot_<branch>-<sha>`) and images without `CIINABOX_DISTRIBUTION_VERSION` only disable: a plugin a snapshot disabled is removed on the release after the first release that finds it disabled.
 
 A plugin is kept, with the reason in the container log, when:
 - the current image ships it again

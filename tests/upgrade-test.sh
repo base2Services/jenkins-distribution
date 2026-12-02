@@ -4,9 +4,9 @@
 #
 #   1. Seed a volume with OLD_IMAGE's plugins, as its jenkins.sh would, plus a Pipeline job whose build
 #      used jacoco (only the build record shows it).
-#   2. Start IMAGE as release test-1: Jenkins comes up with no SEVERE log lines, the Blue Ocean leftovers
+#   2. Start IMAGE as release 2.999.1-b1: Jenkins comes up with no SEVERE log lines, the Blue Ocean leftovers
 #      are disabled, jacoco is kept (a Pipeline build used it).
-#   3. Restart as release test-2: the disabled plugins are removed, jacoco is still there, no SEVERE lines.
+#   3. Restart as the next release, 2.999.1-b2: the disabled plugins are removed, jacoco is still there, no SEVERE lines.
 #
 # Usage: tests/upgrade-test.sh IMAGE [OLD_IMAGE]   (needs Docker; OLD_IMAGE is amd64 only, emulated elsewhere)
 set -euo pipefail
@@ -63,10 +63,10 @@ docker volume create "$VOLUME" >/dev/null
 docker run --rm --platform linux/amd64 -v "$VOLUME:/var/jenkins_home" -v "$HERE/upgrade:/seed:ro" \
   --entrypoint bash "$OLD_IMAGE" /seed/seed-home.sh
 
-echo "== first start with the cleanup (release test-1)"
-start "$RUN-1" test-1
+echo "== first start with the cleanup (release 2.999.1-b1)"
+start "$RUN-1" 2.999.1-b1
 no_severe "$RUN-1"
-logs_have "$RUN-1" "ciinabox-plugin-cleanup: mode=auto version=test-1"
+logs_have "$RUN-1" "ciinabox-plugin-cleanup: mode=auto version=2.999.1-b1"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable blueocean:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable greenballs:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: keep jacoco: still in use"
@@ -76,11 +76,11 @@ has_file "$RUN-1" greenballs.jpi.disabled
 lacks_file "$RUN-1" jacoco.jpi.disabled
 docker stop "$RUN-1" >/dev/null
 
-echo "== start with a later release (test-2)"
-start "$RUN-2" test-2
+echo "== start with a later release (2.999.1-b2)"
+start "$RUN-2" 2.999.1-b2
 no_severe "$RUN-2"
-logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove blueocean: disabled in test-1"
-logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove greenballs: disabled in test-1"
+logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove blueocean: disabled in 2.999.1-b1"
+logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove greenballs: disabled in 2.999.1-b1"
 lacks_file "$RUN-2" blueocean.jpi
 lacks_file "$RUN-2" blueocean.jpi.disabled
 lacks_file "$RUN-2" greenballs.jpi

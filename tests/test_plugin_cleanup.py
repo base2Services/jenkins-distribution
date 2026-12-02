@@ -72,7 +72,7 @@ class Home:
         with open(os.path.join(d, "build.xml"), "w") as f:
             f.write(xml)
 
-    def run(self, version="v1", **env):
+    def run(self, version="2.580.3-b1", **env):
         e = {k: v for k, v in os.environ.items() if not k.startswith("CIINABOX_") and k not in ("JAVA_OPTS", "JENKINS_JAVA_OPTS")}
         e.update(JENKINS_HOME=self.home, REF=self.ref, CIINABOX_REMOVED_PLUGINS_FILE=self.registry, CIINABOX_DISTRIBUTION_VERSION=version)
         e.update(env)
@@ -101,16 +101,16 @@ class PluginCleanupTest(unittest.TestCase):
         for marker in (".pinned", ".version_from_image"):
             open(os.path.join(self.h.plugins, "old-ui.jpi" + marker), "w").close()
         self.h.plugin("git")
-        out = self.h.run("v1")
+        out = self.h.run("2.580.3-b1")
         self.assertIn("disable old-ui", out)
         self.assertTrue(self.h.disabled("old-ui"))
-        self.assertEqual(self.h.state()["disabled"]["old-ui"]["version"], "v1")
+        self.assertEqual(self.h.state()["disabled"]["old-ui"]["version"], "2.580.3-b1")
 
-        out = self.h.run("v1")  # same version: stays disabled
+        out = self.h.run("2.580.3-b1")  # same version: stays disabled
         self.assertIn("leave old-ui disabled", out)
         self.assertTrue(self.h.exists("old-ui"))
 
-        out = self.h.run("v2")
+        out = self.h.run("2.580.3-b2")
         self.assertIn("remove old-ui", out)
         self.assertFalse(self.h.exists("old-ui"))
         self.assertFalse(self.h.disabled("old-ui"))
@@ -118,6 +118,51 @@ class PluginCleanupTest(unittest.TestCase):
         self.assertEqual([f for f in os.listdir(self.h.plugins) if f.startswith("old-ui")], [])
         self.assertNotIn("old-ui", self.h.state()["disabled"])
         self.assertTrue(self.h.exists("git"))
+
+    def test_snapshot_never_removes(self):
+        self.h.plugin("old-ui")
+        self.h.run("snapshot_master-1111111")
+        out = self.h.run("snapshot_feature-x-2222222")
+        self.assertIn("leave old-ui disabled", out)
+        self.assertTrue(self.h.exists("old-ui"))
+
+    def test_disabled_by_a_snapshot_is_removed_after_the_next_release(self):
+        self.h.plugin("old-ui")
+        self.h.run("snapshot_master-1111111")
+        out = self.h.run("2.580.3-b1")  # first release to see it: counts as the disabling release
+        self.assertIn("leave old-ui disabled: disabled in snapshot_master-1111111; removal on a release after 2.580.3-b1", out)
+        self.assertTrue(self.h.exists("old-ui"))
+        self.assertEqual(self.h.state()["disabled"]["old-ui"]["version"], "2.580.3-b1")
+        self.h.run("snapshot_master-3333333")
+        self.assertTrue(self.h.exists("old-ui"))
+        out = self.h.run("2.580.3-b2")
+        self.assertIn("remove old-ui", out)
+        self.assertFalse(self.h.exists("old-ui"))
+
+    def test_rollback_to_an_older_release_never_removes(self):
+        self.h.plugin("old-ui")
+        self.h.run("2.580.3-b2")
+        out = self.h.run("2.580.3-b1")
+        self.assertIn("leave old-ui disabled: 2.580.3-b1 is older than 2.580.3-b2", out)
+        self.assertTrue(self.h.exists("old-ui"))
+        self.assertEqual(self.h.state()["disabled"]["old-ui"]["version"], "2.580.3-b2")
+
+    def test_releases_compare_numerically(self):
+        for older, newer in (("2.580.9-b1", "2.580.10-b1"), ("2.580.3-b9", "2.580.3-b10"), ("2.249.1.2-b5", "2.580.3-b1")):
+            h = Home()
+            self.addCleanup(h.tmp.cleanup)
+            h.plugin("old-ui")
+            h.run(newer)
+            h.run(older)
+            self.assertTrue(h.exists("old-ui"), f"{older} after {newer} removed it")
+            h.run(newer)
+            self.assertTrue(h.exists("old-ui"), f"{newer} again removed it")
+            h2 = Home()
+            self.addCleanup(h2.tmp.cleanup)
+            h2.plugin("old-ui")
+            h2.run(older)
+            h2.run(newer)
+            self.assertFalse(h2.exists("old-ui"), f"{newer} after {older} didn't remove it")
 
     def test_unknown_version_never_removes(self):
         self.h.plugin("old-ui")
@@ -230,18 +275,18 @@ class PluginCleanupTest(unittest.TestCase):
 
     def test_reenabled_by_hand_is_left_alone(self):
         self.h.plugin("old-ui")
-        self.h.run("v1")
+        self.h.run("2.580.3-b1")
         os.remove(os.path.join(self.h.plugins, "old-ui.jpi.disabled"))
-        out = self.h.run("v2")
+        out = self.h.run("2.580.3-b2")
         self.assertIn("keep old-ui: re-enabled by hand", out)
         self.assertTrue(self.h.exists("old-ui"))
         self.assertFalse(self.h.disabled("old-ui"))
 
     def test_already_disabled_is_adopted(self):
         self.h.plugin("old-ui", disabled=True)
-        out = self.h.run("v1")
+        out = self.h.run("2.580.3-b1")
         self.assertIn("adopt old-ui", out)
-        self.h.run("v2")
+        self.h.run("2.580.3-b2")
         self.assertFalse(self.h.exists("old-ui"))
 
     def test_dry_run_changes_nothing(self):
@@ -259,9 +304,9 @@ class PluginCleanupTest(unittest.TestCase):
 
     def test_remove_setting_for_customer_installed_plugin(self):
         self.h.plugin("customer-thing")
-        self.h.run("v1", CIINABOX_REMOVE_PLUGINS="customer-thing")
+        self.h.run("2.580.3-b1", CIINABOX_REMOVE_PLUGINS="customer-thing")
         self.assertTrue(self.h.disabled("customer-thing"))
-        self.h.run("v2", CIINABOX_REMOVE_PLUGINS="customer-thing")
+        self.h.run("2.580.3-b2", CIINABOX_REMOVE_PLUGINS="customer-thing")
         self.assertFalse(self.h.exists("customer-thing"))
 
     def test_new_controller_without_plugins_dir(self):

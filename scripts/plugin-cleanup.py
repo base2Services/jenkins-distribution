@@ -8,7 +8,10 @@ plugins.yaml, existing controllers keep loading their old copy. For each plugin 
 (plus any listed in the `remove` setting) this script:
 
   1. disables it (writes <name>.jpi.disabled) and records the distribution version it did so in, then
-  2. removes it on a later distribution version, if it's still disabled.
+  2. removes it, if it's still disabled, on a start with a later release (CIINABOX_DISTRIBUTION_VERSION
+     such as 2.580.3-b2). Snapshot builds and unset versions only disable; going back to an older
+     release doesn't remove. A plugin disabled by a snapshot is removed on the release after the first
+     release that sees it disabled.
 
 A plugin is kept, and the reason logged, when:
   - the current image ships it again (it's in the image's reference plugins),
@@ -60,6 +63,18 @@ def setting(env_name, prop_name, default=""):
         if tok.startswith(f"-D{prop_name}="):
             return tok.split("=", 1)[1].strip()
     return default
+
+
+RELEASE = re.compile(r"^(\d+(?:\.\d+)+)-b(\d+)$")
+
+
+def release(version):
+    """(core, build) for a distribution release such as 2.580.3-b1, comparable in release order; None for
+    anything else (snapshot_<branch>-<sha>, an unset version), which never triggers a removal."""
+    m = RELEASE.match(version or "")
+    if not m:
+        return None
+    return tuple(int(p) for p in m.group(1).split(".")), int(m.group(2))
 
 
 def csv(value):
@@ -264,19 +279,28 @@ def run():
                 changed = True
 
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    current = release(version)
     for name, path in sorted(candidates.items()):
         rec = disabled_by_us.get(name)
         if rec and is_disabled(path):
-            if version and rec.get("version") and rec["version"] != version:
-                log(f"{'would remove' if dry else 'remove'} {name}: disabled in {rec['version']} on {rec['at']} ({registry[name].get('reason', '')})")
+            since = rec.get("version") or ""
+            if current and release(since) and current > release(since):
+                log(f"{'would remove' if dry else 'remove'} {name}: disabled in {since} on {rec['at']} ({registry[name].get('reason', '')})")
                 if not dry:
                     remove_plugin(plugins_dir, name, path)
                     disabled_by_us.pop(name, None)
+            elif current and not release(since):
+                # Disabled by a snapshot or an unversioned image: this is the first release to see it
+                log(f"leave {name} disabled: disabled in {since or 'an unknown version'}; removal on a release after {version}")
+                if not dry:
+                    rec["version"] = version
+            elif current and current < release(since):
+                log(f"leave {name} disabled: {version} is older than {since}, the release that disabled it")
             else:
-                log(f"leave {name} disabled: removal happens on a later distribution version than {rec.get('version') or 'unknown'}")
+                log(f"leave {name} disabled: removal on a release after {since or 'the next one'}")
             continue
         if is_disabled(path):
-            log(f"{'would adopt' if dry else 'adopt'} {name}: already disabled; removal on a later version")
+            log(f"{'would adopt' if dry else 'adopt'} {name}: already disabled; removal on a later release")
         else:
             log(f"{'would disable' if dry else 'disable'} {name}: {registry[name].get('reason', '')}")
             if not dry:
