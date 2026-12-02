@@ -85,7 +85,7 @@ Jenkins keeps every plugin it has ever installed in `JENKINS_HOME/plugins`, whic
 A plugin is kept, with the reason in the container log, when:
 - the current image ships it again
 - it's in the keep setting
-- a plugin that stays enabled requires it
+- a plugin that stays enabled requires it. Dependencies come from the version Jenkins will load: when `jenkins.sh` is about to replace a plugin in `JENKINS_HOME` with the image's newer copy (by the same rules: the `.version_from_image` marker, `PLUGINS_FORCE_UPGRADE`, `TRY_UPGRADE_IF_NO_MARKER`, `.override`), the image copy's dependencies count, not the old copy's
 - a plugin listed in `requiresInstalled` isn't installed yet
 - for `risk: job-config` entries, a job's `config.xml`, a node's `config.xml`, a top-level `*.xml` in `JENKINS_HOME`, or the `build.xml` of one of a job's 5 latest builds contains one of its `jobConfigPatterns`. The build records catch Pipeline steps called from a `Jenkinsfile`, which never appear in `config.xml`: a build that ran `jacoco(...)` records a `hudson.plugins.jacoco.JacocoBuildAction`.
 

@@ -5,7 +5,8 @@
 #   1. Seed a volume with OLD_IMAGE's plugins, as its jenkins.sh would, plus a Pipeline job whose build
 #      used jacoco (only the build record shows it).
 #   2. Start IMAGE as release 2.999.1-b1: Jenkins comes up with no SEVERE log lines, the Blue Ocean leftovers
-#      are disabled, jacoco is kept (a Pipeline build used it).
+#      are disabled (workflow-cps-global-lib too, though the old gitops plugin in JENKINS_HOME required it:
+#      jenkins.sh replaces that copy), jacoco is kept (a Pipeline build used it).
 #   3. Restart as the next release, 2.999.1-b2: the disabled plugins are removed, jacoco is still there, no SEVERE lines.
 #
 # Usage: tests/upgrade-test.sh IMAGE [OLD_IMAGE]   (needs Docker; OLD_IMAGE is amd64 only, emulated elsewhere)
@@ -69,6 +70,8 @@ no_severe "$RUN-1"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: mode=auto version=2.999.1-b1"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable blueocean:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable greenballs:"
+# Only the old ciinabox-gitops-plugin in JENKINS_HOME requires it; jenkins.sh replaces that copy
+logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable workflow-cps-global-lib:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: keep jacoco: still in use"
 logs_have "$RUN-1" "jobs/pipeline-jacoco/builds/1/build.xml"
 has_file "$RUN-1" blueocean.jpi.disabled
@@ -81,6 +84,7 @@ start "$RUN-2" 2.999.1-b2
 no_severe "$RUN-2"
 logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove blueocean: disabled in 2.999.1-b1"
 logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove greenballs: disabled in 2.999.1-b1"
+logs_have "$RUN-2" "ciinabox-plugin-cleanup: remove workflow-cps-global-lib: disabled in 2.999.1-b1"
 lacks_file "$RUN-2" blueocean.jpi
 lacks_file "$RUN-2" blueocean.jpi.disabled
 lacks_file "$RUN-2" greenballs.jpi

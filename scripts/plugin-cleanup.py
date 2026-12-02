@@ -38,10 +38,12 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import zipfile
 
 LOG_PREFIX = "ciinabox-plugin-cleanup:"
+JENKINS_SUPPORT = os.environ.get("CIINABOX_JENKINS_SUPPORT", "/usr/local/bin/jenkins-support")
 REGISTRY = os.environ.get("CIINABOX_REMOVED_PLUGINS_FILE", "/usr/share/ciinabox/removed-plugins.yaml")
 STATE_NAME = os.path.join(".ciinabox", "plugin-cleanup.json")
 PLUGIN_SUFFIXES = (".jpi", ".hpi")
@@ -122,6 +124,117 @@ def read_manifest(plugins_dir, name, path):
     except Exception as e:  # unreadable plugin: treat as having no dependencies
         log(f"warning: can't read the manifest of {name}: {e}")
         return ""
+
+
+def reference_plugins(ref_plugins):
+    """{name: path} of the image's plugins; <name>.jpi.override wins over <name>.jpi, as in jenkins.sh."""
+    found = {}
+    if os.path.isdir(ref_plugins):
+        for entry in sorted(os.listdir(ref_plugins)):
+            for suffix in PLUGIN_SUFFIXES:
+                for override in ("", ".override"):
+                    if entry.endswith(suffix + override):
+                        name = entry[: -len(suffix + override)]
+                        if override or name not in found:
+                            found[name] = os.path.join(ref_plugins, entry)
+    return found
+
+
+def manifest_value(manifest, key):
+    unfolded = re.sub(r"\r?\n ", "", manifest)
+    for line in unfolded.splitlines():
+        if line.startswith(key + ":"):
+            return line.split(":", 1)[1].strip()
+    return ""
+
+
+def versions_lt(pairs):
+    """{(a, b): a < b} by the image's own versionLT (jenkins-support), which jenkins.sh uses to decide
+    whether to upgrade a plugin. None if it can't be run."""
+    pairs = sorted(set(pairs))
+    if not pairs:
+        return {}
+    if not os.path.isfile(JENKINS_SUPPORT):
+        return None
+    script = '. "$1"; while read -r a b; do if versionLT "$a" "$b"; then echo 1; else echo 0; fi; done'
+    try:
+        out = subprocess.run(["bash", "-c", script, "versions_lt", JENKINS_SUPPORT], input="".join(f"{a} {b}\n" for a, b in pairs),
+                             capture_output=True, text=True, check=True, timeout=120).stdout.split()
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f"warning: can't compare plugin versions with {JENKINS_SUPPORT}: {e}")
+        return None
+    if len(out) != len(pairs):
+        log(f"warning: {JENKINS_SUPPORT} versionLT gave {len(out)} answers for {len(pairs)} comparisons")
+        return None
+    return {pair: answer == "1" for pair, answer in zip(pairs, out)}
+
+
+def jenkins_sh_replaces(home_path, container, image, is_override, lt):
+    """Whether jenkins.sh's copy_reference_file will replace JENKINS_HOME's copy with the image's: the same
+    rules, from the .version_from_image marker, PLUGINS_FORCE_UPGRADE and TRY_UPGRADE_IF_NO_MARKER.
+    None when it can't tell (no versions, or versionLT unavailable)."""
+    if is_override:
+        return True
+    if not container or not image:
+        return None
+
+    def less(a, b):
+        return lt.get((a, b)) if lt is not None and a and b else None
+
+    marker_path = home_path + ".version_from_image"
+    if os.path.exists(marker_path):
+        with open(marker_path) as f:
+            marker = f.read().strip()
+        hand_upgraded = less(marker, container)
+        if hand_upgraded is None:
+            return None
+        if hand_upgraded:  # upgraded by hand since the image installed it
+            older = less(container, image)
+            return None if older is None else older and bool(os.environ.get("PLUGINS_FORCE_UPGRADE"))
+    elif not os.environ.get("TRY_UPGRADE_IF_NO_MARKER"):
+        return False
+    if image == container:
+        return False
+    newer_installed = less(image, container)
+    return None if newer_installed is None else not newer_installed
+
+
+def loaded_dependencies(plugins_dir, installed, ref):
+    """{name: required plugins} for each plugin Jenkins will load after jenkins.sh copies the image's
+    plugins in: from the image's manifest where jenkins.sh will replace or install the plugin, from
+    JENKINS_HOME's where it won't, and from both where that can't be told."""
+    home_manifests = {n: read_manifest(plugins_dir, n, p) for n, p in installed.items()}
+    ref_manifests = {n: read_manifest(os.path.dirname(p), n, p) for n, p in ref.items()}
+    versions = {}
+    pairs = []
+    for name in set(installed) & set(ref):
+        home_path = os.path.join(plugins_dir, name + ".jpi")
+        container = manifest_value(home_manifests[name], "Plugin-Version")
+        image = manifest_value(ref_manifests[name], "Plugin-Version")
+        marker = ""
+        if os.path.exists(home_path + ".version_from_image"):
+            with open(home_path + ".version_from_image") as f:
+                marker = f.read().strip()
+        versions[name] = (home_path, container, image)
+        if container and image:
+            pairs += [(marker, container), (container, image), (image, container)] if marker else [(container, image), (image, container)]
+    lt = versions_lt(pairs) if pairs else {}
+
+    deps = {}
+    for name in set(installed) | set(ref):
+        if name not in installed:
+            deps[name] = required_dependencies(ref_manifests[name])
+            continue
+        home_deps = required_dependencies(home_manifests[name])
+        if name not in ref:
+            deps[name] = home_deps
+            continue
+        home_path, container, image = versions[name]
+        # jenkins.sh only manages <name>.jpi; a hand-installed <name>.hpi stays as it is
+        replaced = jenkins_sh_replaces(home_path, container, image, ref[name].endswith(".override"), lt) if installed[name] == home_path else False
+        ref_deps = required_dependencies(ref_manifests[name])
+        deps[name] = ref_deps if replaced else home_deps if replaced is False else home_deps | ref_deps
+    return deps
 
 
 def required_dependencies(manifest):
@@ -231,7 +344,8 @@ def run():
     disabled_by_us = state.setdefault("disabled", {})
 
     installed = installed_plugins(plugins_dir)
-    shipped = set(installed_plugins(ref_plugins)) if os.path.isdir(ref_plugins) else set()
+    ref = reference_plugins(ref_plugins)
+    shipped = set(ref)
     log(f"mode={mode} version={version or 'unknown'} installed={len(installed)} listed={len(registry)} keep={sorted(keep) or '-'}")
 
     # Candidates: listed, installed, and not kept for a simple reason.
@@ -267,12 +381,14 @@ def run():
 
     # A candidate stays if an installed plugin that stays enabled requires it. Repeat until stable,
     # because keeping one candidate can keep the plugins it requires.
-    deps = {n: required_dependencies(read_manifest(plugins_dir, n, p)) for n, p in installed.items()}
+    # Read the manifests of the versions Jenkins will load: jenkins.sh copies newer image plugins over
+    # JENKINS_HOME's after this script, and an older copy can require plugins its new version doesn't.
+    deps = loaded_dependencies(plugins_dir, installed, ref)
     changed = True
     while changed:
         changed = False
         for name in list(candidates):
-            users = sorted(n for n, d in deps.items() if name in d and n not in candidates and not is_disabled(installed[n]))
+            users = sorted(n for n, d in deps.items() if name in d and n not in candidates and not (n in installed and is_disabled(installed[n])))
             if users:
                 log(f"keep {name}: required by {', '.join(users)}")
                 del candidates[name]

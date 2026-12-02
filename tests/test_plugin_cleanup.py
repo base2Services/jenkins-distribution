@@ -9,6 +9,7 @@ import unittest
 import zipfile
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "plugin-cleanup.py")
+FAKE_JENKINS_SUPPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake-jenkins-support")
 
 REGISTRY = textwrap.dedent("""\
     removed:
@@ -20,8 +21,8 @@ REGISTRY = textwrap.dedent("""\
     """)
 
 
-def manifest(deps=""):
-    lines = ["Manifest-Version: 1.0"]
+def manifest(deps="", version="1.0"):
+    lines = ["Manifest-Version: 1.0", f"Plugin-Version: {version}"]
     if deps:
         # Wrap like a real manifest: 72 bytes per line, continuation lines start with a space.
         header = f"Plugin-Dependencies: {deps}"
@@ -46,10 +47,14 @@ class Home:
         with open(self.registry, "w") as f:
             f.write(REGISTRY)
 
-    def plugin(self, name, deps="", disabled=False, exploded=False, shipped=False):
+    def plugin(self, name, deps="", disabled=False, exploded=False, shipped=False, version="1.0", marker=None):
+        """A plugin in JENKINS_HOME; marker writes <name>.jpi.version_from_image, as jenkins.sh does."""
         path = os.path.join(self.plugins, name + ".jpi")
         with zipfile.ZipFile(path, "w") as z:
-            z.writestr("META-INF/MANIFEST.MF", manifest(deps))
+            z.writestr("META-INF/MANIFEST.MF", manifest(deps, version))
+        if marker:
+            with open(path + ".version_from_image", "w") as f:
+                f.write(marker + "\n")
         if disabled:
             open(path + ".disabled", "w").close()
         if exploded:
@@ -57,7 +62,13 @@ class Home:
             with open(os.path.join(self.plugins, name, "META-INF", "MANIFEST.MF"), "w") as f:
                 f.write(manifest(deps))
         if shipped:
-            open(os.path.join(self.ref, "plugins", name + ".jpi"), "w").close()
+            self.image_plugin(name, deps=deps, version=version)
+
+    def image_plugin(self, name, deps="", version="1.0", override=False):
+        """A plugin the image ships (REF/plugins), which jenkins.sh copies into JENKINS_HOME after the cleanup."""
+        path = os.path.join(self.ref, "plugins", name + ".jpi" + (".override" if override else ""))
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("META-INF/MANIFEST.MF", manifest(deps, version))
 
     def job(self, name, xml):
         """name is the job's path under JENKINS_HOME/jobs, e.g. "folder/jobs/app" or "mb/branches/main"."""
@@ -74,7 +85,9 @@ class Home:
 
     def run(self, version="2.580.3-b1", **env):
         e = {k: v for k, v in os.environ.items() if not k.startswith("CIINABOX_") and k not in ("JAVA_OPTS", "JENKINS_JAVA_OPTS")}
-        e.update(JENKINS_HOME=self.home, REF=self.ref, CIINABOX_REMOVED_PLUGINS_FILE=self.registry, CIINABOX_DISTRIBUTION_VERSION=version)
+        e = {k: v for k, v in e.items() if k not in ("PLUGINS_FORCE_UPGRADE", "TRY_UPGRADE_IF_NO_MARKER")}
+        e.update(JENKINS_HOME=self.home, REF=self.ref, CIINABOX_REMOVED_PLUGINS_FILE=self.registry, CIINABOX_DISTRIBUTION_VERSION=version,
+                 CIINABOX_JENKINS_SUPPORT=FAKE_JENKINS_SUPPORT)
         e.update(env)
         p = subprocess.run([sys.executable, SCRIPT], env=e, capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
@@ -258,6 +271,56 @@ class PluginCleanupTest(unittest.TestCase):
         self.h.plugin("customer-thing", deps=long_deps, exploded=True)
         out = self.h.run()
         self.assertIn("keep old-lib: required by customer-thing", out)
+
+    # jenkins.sh copies the image's plugins over JENKINS_HOME's after the cleanup: a dependency only the old
+    # copy has doesn't keep a plugin when that copy is about to be replaced.
+    def upgraded(self, marker="1.0", container="1.0", image="2.0", override=False):
+        self.h.plugin("old-lib")
+        self.h.plugin("shipped-thing", deps="old-lib:1.0", version=container, marker=marker)
+        self.h.image_plugin("shipped-thing", version=image, override=override)
+
+    def test_dependency_of_an_old_copy_jenkins_sh_upgrades_does_not_keep(self):
+        self.upgraded()
+        out = self.h.run()
+        self.assertNotIn("keep old-lib", out)
+        self.assertTrue(self.h.disabled("old-lib"))
+
+    def test_same_version_in_the_image_is_not_copied(self):
+        self.h.plugin("old-lib")
+        self.h.plugin("shipped-thing", deps="old-lib:1.0", version="1.0", marker="1.0")
+        self.h.image_plugin("shipped-thing", deps="old-lib:1.0", version="1.0")
+        self.assertIn("keep old-lib: required by shipped-thing", self.h.run())
+
+    def test_installed_copy_newer_than_the_image_is_kept(self):
+        self.upgraded(container="3.0", image="2.0")
+        self.assertIn("keep old-lib: required by shipped-thing", self.h.run())
+
+    def test_hand_upgraded_copy_is_kept_unless_force_upgrade(self):
+        self.upgraded(marker="1.0", container="1.5", image="2.0")
+        self.assertIn("keep old-lib: required by shipped-thing", self.h.run())
+        self.h.run(PLUGINS_FORCE_UPGRADE="true")
+        self.assertTrue(self.h.disabled("old-lib"))
+
+    def test_no_marker_needs_try_upgrade(self):
+        self.upgraded(marker=None)
+        self.assertIn("keep old-lib: required by shipped-thing", self.h.run())
+        self.h.run(TRY_UPGRADE_IF_NO_MARKER="true")
+        self.assertTrue(self.h.disabled("old-lib"))
+
+    def test_override_always_replaces(self):
+        self.upgraded(container="3.0", image="2.0", override=True)
+        self.h.run()
+        self.assertTrue(self.h.disabled("old-lib"))
+
+    def test_without_version_lt_both_manifests_count(self):
+        self.upgraded()
+        out = self.h.run(CIINABOX_JENKINS_SUPPORT="/nonexistent/jenkins-support")
+        self.assertIn("keep old-lib: required by shipped-thing", out)
+
+    def test_plugin_the_image_adds_keeps_its_dependencies(self):
+        self.h.plugin("old-lib")
+        self.h.image_plugin("new-thing", deps="old-lib:1.0")
+        self.assertIn("keep old-lib: required by new-thing", self.h.run())
 
     def test_shipped_again_is_kept(self):
         self.h.plugin("back-again", shipped=True)
