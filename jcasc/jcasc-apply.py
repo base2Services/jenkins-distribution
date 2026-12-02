@@ -112,6 +112,31 @@ def jcasc_dict_merge(config, path, base, nxt):
     return base
 
 
+# JCasC attribute names that plugins have renamed: {section: {old: new}}. The defaults use the new names,
+# so a customer file that still uses an old one would otherwise end up with both after the merge.
+RENAMED_ATTRIBUTES = {
+    'unclassified': {'gitSCM': 'scmGit'},
+}
+
+
+def rename_obsolete_attributes(jcasc):
+    """Rename obsolete attribute names in a customer's JCasC to the names the defaults use.
+    If both names are present, the new one wins and the old one is dropped."""
+    for section, renames in RENAMED_ATTRIBUTES.items():
+        block = (jcasc or {}).get(section)
+        if not isinstance(block, dict):
+            continue
+        for old, new in renames.items():
+            if old in block:
+                value = block.pop(old)
+                if new in block:
+                    click.echo(f"jcasc: dropping obsolete '{section}.{old}', '{section}.{new}' is also set")
+                else:
+                    click.echo(f"jcasc: renaming obsolete '{section}.{old}' to '{section}.{new}'")
+                    block[new] = value
+    return jcasc
+
+
 def merger(ref_path, overriding_jcasc_yaml):
     # load the jcasc defaults bundles int he docker image
     with open(f'{ref_path}/defaults.yaml') as file:       
@@ -120,6 +145,7 @@ def merger(ref_path, overriding_jcasc_yaml):
     # load the user supplied jcasc
     with open(overriding_jcasc_yaml) as file:       
         overriding_jcasc = yaml.load(file, Loader=yaml.FullLoader)
+    overriding_jcasc = rename_obsolete_attributes(overriding_jcasc)
 
     # set up the merger with the merge strategies
     jcasc_merger = Merger(
