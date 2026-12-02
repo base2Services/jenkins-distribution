@@ -1,0 +1,99 @@
+# Plugins the distribution used to ship and no longer does.
+#
+# Jenkins keeps every plugin it has ever installed in JENKINS_HOME/plugins (on EFS for ciinabox2), so
+# dropping a plugin from plugins.yaml doesn't remove it from existing controllers: it keeps loading,
+# never updated. At startup, ciinabox-plugin-cleanup disables each plugin listed here, then removes it
+# on a later release (see README "Removed plugins").
+#
+# Every plugin dropped from plugins.yaml must be added here; the PR check fails otherwise.
+#
+# Fields:
+#   artifactId         plugin short name
+#   removedIn          first distribution release without it
+#   reason             why it was dropped
+#   replacement        plugin that replaces it, if any (advice only)
+#   requiresInstalled  plugins that must be installed before this one can be disabled or removed
+#   risk               ui-only:    nothing in job or node config refers to it; safe to remove
+#                      job-config: job or node config can refer to it; kept while any does
+#   jobConfigPatterns  (job-config only) strings that show the plugin is in use when found in a job's
+#                      config.xml, a node's config.xml, a top-level *.xml in JENKINS_HOME, or the build.xml
+#                      of one of a job's 5 latest builds (Pipeline steps called from a Jenkinsfile only
+#                      show there, e.g. hudson.plugins.jacoco.JacocoBuildAction)
+
+removed:
+  # 2.303.1-b1
+  - artifactId: ciinabox-build-notifier
+    removedIn: 2.303.1-b1
+    reason: base2 build notifier (SNS run and SCM listeners) retired
+    risk: ui-only
+  - artifactId: configuration-as-code-support
+    removedIn: 2.303.1-b1
+    reason: merged into configuration-as-code upstream
+    replacement: configuration-as-code
+    risk: ui-only
+
+  # 2.414.3-b1: Blue Ocean
+  - artifactId: blueocean
+    removedIn: 2.414.3-b1
+    reason: Blue Ocean is no longer developed upstream
+    replacement: pipeline-graph-view
+    risk: ui-only
+  - {artifactId: blueocean-autofavorite, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-bitbucket-pipeline, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-commons, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-config, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-core-js, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-dashboard, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-display-url, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-events, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-git-pipeline, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-github-pipeline, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-i18n, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-jira, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-jwt, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-personalization, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-pipeline-api-impl, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-pipeline-editor, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-pipeline-scm-api, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-rest, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-rest-impl, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+  - {artifactId: blueocean-web, removedIn: 2.414.3-b1, reason: part of Blue Ocean, risk: ui-only}
+
+  # 2.568.2-b1: Blue Ocean UI libraries and other leftovers
+  - {artifactId: ace-editor, removedIn: 2.568.2-b1, reason: UI library only Blue Ocean used, risk: ui-only}
+  - {artifactId: favorite, removedIn: 2.568.2-b1, reason: Blue Ocean favourites, risk: ui-only}
+  - {artifactId: handlebars, removedIn: 2.568.2-b1, reason: UI library only Blue Ocean used, risk: ui-only}
+  - {artifactId: jenkins-design-language, removedIn: 2.568.2-b1, reason: Blue Ocean UI library, risk: ui-only}
+  - {artifactId: jjwt-api, removedIn: 2.568.2-b1, reason: library Blue Ocean (blueocean-jwt) used; other plugins still pull it in as a dependency, in which case the cleanup keeps it, risk: ui-only}
+  - {artifactId: jquery, removedIn: 2.568.2-b1, reason: UI library only Blue Ocean used, risk: ui-only}
+  - {artifactId: jquery-detached, removedIn: 2.568.2-b1, reason: UI library only Blue Ocean used, risk: ui-only}
+  - {artifactId: momentjs, removedIn: 2.568.2-b1, reason: UI library only Blue Ocean used, risk: ui-only}
+  - {artifactId: popper2-api, removedIn: 2.568.2-b1, reason: UI library only Blue Ocean used, risk: ui-only}
+  - {artifactId: pubsub-light, removedIn: 2.568.2-b1, reason: Blue Ocean event bus, risk: ui-only}
+  - {artifactId: sse-gateway, removedIn: 2.568.2-b1, reason: Blue Ocean server-sent events, risk: ui-only}
+  - artifactId: greenballs
+    removedIn: 2.568.2-b1
+    reason: cosmetic (green instead of blue success icons)
+    risk: ui-only
+  - artifactId: workflow-cps-global-lib
+    removedIn: 2.568.2-b1
+    reason: renamed upstream; its classes now ship in pipeline-groovy-lib, so shared library config keeps working
+    replacement: pipeline-groovy-lib
+    requiresInstalled: [pipeline-groovy-lib]
+    risk: ui-only
+  - artifactId: jacoco
+    removedIn: 2.568.2-b1
+    reason: no longer maintained upstream
+    replacement: coverage (not shipped by the distribution)
+    risk: job-config
+    jobConfigPatterns: ["hudson.plugins.jacoco."]
+  - artifactId: multiple-scms
+    removedIn: 2.568.2-b1
+    reason: deprecated upstream; use Pipeline with several checkout steps
+    risk: job-config
+    jobConfigPatterns: ["org.jenkinsci.plugins.multiplescms."]
+  - artifactId: windows-slaves
+    removedIn: 2.568.2-b1
+    reason: split from core long ago; only needed for Windows agents launched as a service
+    risk: job-config
+    jobConfigPatterns: ["hudson.os.windows.ManagedWindowsServiceLauncher"]

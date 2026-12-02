@@ -27,6 +27,12 @@ COPY jcasc/ciinabox-jobs $REF/ciinabox-jobs
 COPY jcasc/jcasc-apply.py /usr/local/bin/jcasc-apply
 COPY jcasc/plugin-merger.py /usr/local/bin/plugin-merger
 
+# Disable, then remove, plugins the distribution no longer ships (README "Removed plugins")
+COPY removed-plugins.yaml /usr/share/ciinabox/removed-plugins.yaml
+COPY scripts/plugin-cleanup.py /usr/local/bin/ciinabox-plugin-cleanup
+COPY scripts/entrypoint.sh /usr/local/bin/ciinabox-entrypoint
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/ciinabox-entrypoint"]
+
 # so we can run this in code build
 VOLUME /var/lib/docker
 

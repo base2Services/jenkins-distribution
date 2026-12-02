@@ -4,6 +4,30 @@ on:
     branches: [ master ]
 
 jobs:
+  removed-plugins:
+    name: removed plugins check and tests
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Check out the repo
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: pip install pyyaml
+
+    - name: Check removed-plugins.yaml against plugins.yaml
+      run: python scripts/check-removed-plugins.py origin/${{ github.base_ref }}
+
+    - name: Test plugin cleanup
+      run: python -m unittest discover -s tests -v
+
   build:
     name: build
     runs-on: ubuntu-latest
@@ -24,6 +48,9 @@ jobs:
         tags: local/jenkins-distribution:latest
         push: false
         load: true
+
+    - name: Upgrade test (plugin cleanup on an old release's JENKINS_HOME)
+      run: tests/upgrade-test.sh local/jenkins-distribution:latest
 
     - name: Build arm64 Container Image
       uses: docker/build-push-action@v2

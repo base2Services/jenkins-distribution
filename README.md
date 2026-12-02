@@ -17,6 +17,9 @@ Key features of this Jenkins distribution include:
 - `docker-compose.yaml`: Configures the local development environment
 - `jcasc.yaml`: Jenkins Configuration as Code file
 - `plugins.yaml`: List of plugins to be installed
+- `removed-plugins.yaml`: Plugins the distribution no longer ships, cleaned up on existing controllers (see [Removed plugins](#removed-plugins))
+- `scripts/`: Image entrypoint, plugin cleanup and the removed-plugins PR check
+- `tests/`: Tests for the plugin cleanup
 - `init.groovy.d/`: Contains initialization scripts
 - `jcasc/`: Directory for JCasC related files
   - `defaults.yaml`: Default Jenkins configuration
@@ -69,6 +72,43 @@ To add or update plugins:
    ```
    docker-compose up -d
    ```
+
+### Removed plugins
+
+Jenkins keeps every plugin it has ever installed in `JENKINS_HOME/plugins`, which is on EFS for ciinabox2. Dropping a plugin from `plugins.yaml` takes it out of the image, but existing controllers keep loading their old copy, and it's never updated again.
+
+`removed-plugins.yaml` lists every plugin the distribution used to ship, with the release that dropped it, why, and how risky removal is. At startup, before Jenkins loads anything, `ciinabox-plugin-cleanup` (run by the image entrypoint) works through that list:
+
+1. **Disable.** On the first start with a release that lists the plugin, it writes `<name>.jpi.disabled` and records the release in `JENKINS_HOME/.ciinabox/plugin-cleanup.json`. To undo this, delete the `.disabled` file and restart. The cleanup then leaves the plugin alone for good.
+2. **Remove.** On a start with a *later* release, it deletes the plugin's `.jpi`/`.hpi`, its unpacked folder and its marker files, if the plugin is still disabled. Releases are compared in order (`2.580.3-b2` is later than `2.580.3-b1`, `2.601.1-b1` later than both), so going back to an older release never removes anything. Snapshot images (`snapshot_<branch>-<sha>`) and images without `CIINABOX_DISTRIBUTION_VERSION` only disable: a plugin a snapshot disabled is removed on the release after the first release that finds it disabled.
+
+A plugin is kept, with the reason in the container log, when:
+- the current image ships it again
+- it's in the keep setting
+- a plugin that stays enabled requires it. Dependencies come from the version Jenkins will load: when `jenkins.sh` is about to replace a plugin in `JENKINS_HOME` with the image's newer copy (by the same rules: the `.version_from_image` marker, `PLUGINS_FORCE_UPGRADE`, `TRY_UPGRADE_IF_NO_MARKER`, `.override`), the image copy's dependencies count, not the old copy's
+- a plugin listed in `requiresInstalled` isn't installed yet
+- for `risk: job-config` entries, a job's `config.xml`, a node's `config.xml`, a top-level `*.xml` in `JENKINS_HOME`, or the `build.xml` of one of a job's 5 latest builds contains one of its `jobConfigPatterns`. The build records catch Pipeline steps called from a `Jenkinsfile`, which never appear in `config.xml`: a build that ran `jacoco(...)` records a `hudson.plugins.jacoco.JacocoBuildAction`.
+
+Every decision is logged with the prefix `ciinabox-plugin-cleanup:`. The cleanup never stops Jenkins starting: on any error it logs and carries on.
+
+**Settings.** Each can be an environment variable, or a system property in `JAVA_OPTS`, which ciinabox2 sets from `jenkins.java_opts` in `ciinabox.yaml`. An environment variable wins over the property.
+
+| Environment | `JAVA_OPTS` property | Values |
+|---|---|---|
+| `CIINABOX_PLUGIN_CLEANUP` | `-Dciinabox.pluginCleanup=` | `auto` (default), `dry-run` (log only), `off` |
+| `CIINABOX_KEEP_PLUGINS` | `-Dciinabox.pluginCleanup.keep=` | Comma-separated plugins never to touch, e.g. a customer still using `jacoco` |
+| `CIINABOX_REMOVE_PLUGINS` | `-Dciinabox.pluginCleanup.remove=` | Comma-separated extra plugins to retire the same way, for plugins a customer installed by hand and no longer needs |
+
+For example, in `ciinabox.yaml`:
+
+```yaml
+jenkins:
+  java_opts: -Dciinabox.pluginCleanup.keep=jacoco
+```
+
+**Dropping a plugin from the distribution.** Add it to `removed-plugins.yaml` in the same PR. The PR check (`scripts/check-removed-plugins.py`) fails if a plugin leaves `plugins.yaml` without an entry, or if a listed plugin is still in `plugins.yaml`. If a plugin comes back, take it off the list. Use `risk: job-config` with `jobConfigPatterns` (a class or package name as it appears in `config.xml` or a build's `build.xml`) for any plugin that jobs or nodes can reference. Use `ui-only` only when nothing in configuration refers to it.
+
+The tests are in `tests/`: `python3 -m unittest discover -s tests` (needs `pyyaml`). `tests/upgrade-test.sh <image>` starts the image twice, as two releases, on a `JENKINS_HOME` seeded from 2.414.2-b1 (the last release with Blue Ocean), and checks that Jenkins starts without SEVERE errors, the leftovers are disabled and then removed, and `jacoco` is kept for a Pipeline job whose build used it. It needs Docker; the PR build runs it on the image it builds.
 
 ### Customizing Job Configurations
 
