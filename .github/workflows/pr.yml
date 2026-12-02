@@ -49,6 +49,9 @@ jobs:
         push: false
         load: true
 
+    - name: Upgrade test (plugin cleanup on an old release's JENKINS_HOME)
+      run: tests/upgrade-test.sh local/jenkins-distribution:latest
+
     - name: Build arm64 Container Image
       uses: docker/build-push-action@v2
       with:

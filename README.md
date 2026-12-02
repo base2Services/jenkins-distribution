@@ -108,7 +108,7 @@ jenkins:
 
 **Dropping a plugin from the distribution.** Add it to `removed-plugins.yaml` in the same PR. The PR check (`scripts/check-removed-plugins.py`) fails if a plugin leaves `plugins.yaml` without an entry, or if a listed plugin is still in `plugins.yaml`. If a plugin comes back, take it off the list. Use `risk: job-config` with `jobConfigPatterns` (a class or package name as it appears in `config.xml`) for any plugin that jobs or nodes can reference. Use `ui-only` only when nothing in configuration refers to it.
 
-The tests are in `tests/`: `python3 -m unittest discover -s tests` (needs `pyyaml`).
+The tests are in `tests/`: `python3 -m unittest discover -s tests` (needs `pyyaml`). `tests/upgrade-test.sh <image>` starts the image twice, as two releases, on a `JENKINS_HOME` seeded from 2.414.2-b1 (the last release with Blue Ocean), and checks that Jenkins starts without SEVERE errors, the leftovers are disabled and then removed, and `jacoco` is kept for a job that uses it. It needs Docker; the PR build runs it on the image it builds.
 
 ### Customizing Job Configurations
 
