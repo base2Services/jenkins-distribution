@@ -2,9 +2,10 @@
 # Upgrade test for the plugin cleanup: a real Jenkins start of IMAGE on a JENKINS_HOME left by an old
 # release that still shipped Blue Ocean (README "Removed plugins").
 #
-#   1. Seed a volume with OLD_IMAGE's plugins, as its jenkins.sh would, plus a job that uses jacoco.
+#   1. Seed a volume with OLD_IMAGE's plugins, as its jenkins.sh would, plus a Pipeline job whose build
+#      used jacoco (only the build record shows it).
 #   2. Start IMAGE as release test-1: Jenkins comes up with no SEVERE log lines, the Blue Ocean leftovers
-#      are disabled, jacoco is kept (a job uses it).
+#      are disabled, jacoco is kept (a Pipeline build used it).
 #   3. Restart as release test-2: the disabled plugins are removed, jacoco is still there, no SEVERE lines.
 #
 # Usage: tests/upgrade-test.sh IMAGE [OLD_IMAGE]   (needs Docker; OLD_IMAGE is amd64 only, emulated elsewhere)
@@ -69,6 +70,7 @@ logs_have "$RUN-1" "ciinabox-plugin-cleanup: mode=auto version=test-1"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable blueocean:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable greenballs:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: keep jacoco: still in use"
+logs_have "$RUN-1" "jobs/pipeline-jacoco/builds/1/build.xml"
 has_file "$RUN-1" blueocean.jpi.disabled
 has_file "$RUN-1" greenballs.jpi.disabled
 lacks_file "$RUN-1" jacoco.jpi.disabled

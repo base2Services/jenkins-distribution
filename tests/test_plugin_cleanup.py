@@ -60,9 +60,16 @@ class Home:
             open(os.path.join(self.ref, "plugins", name + ".jpi"), "w").close()
 
     def job(self, name, xml):
+        """name is the job's path under JENKINS_HOME/jobs, e.g. "folder/jobs/app" or "mb/branches/main"."""
         d = os.path.join(self.home, "jobs", name)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "config.xml"), "w") as f:
+            f.write(xml)
+
+    def build(self, job, number, xml):
+        d = os.path.join(self.home, "jobs", job, "builds", str(number))
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "build.xml"), "w") as f:
             f.write(xml)
 
     def run(self, version="v1", **env):
@@ -145,11 +152,40 @@ class PluginCleanupTest(unittest.TestCase):
     def test_job_config_without_usage_is_disabled(self):
         self.h.plugin("old-step")
         self.h.job("app", "<project><builders/></project>")
-        os.makedirs(os.path.join(self.h.home, "jobs", "app", "builds", "1"))
-        with open(os.path.join(self.h.home, "jobs", "app", "builds", "1", "build.xml"), "w") as f:
-            f.write("com.example.oldstep.Action")  # build records are ignored
+        self.h.build("app", 1, "<build/>")
         self.h.run()
         self.assertTrue(self.h.disabled("old-step"))
+
+    def test_pipeline_step_in_a_recent_build_keeps_plugin(self):
+        # A Jenkinsfile's step isn't in config.xml; the build records its action
+        self.h.plugin("old-step")
+        self.h.job("mb", "<org.jenkinsci.plugins.workflow.multibranch.WorkflowMultiBranchProject/>")
+        self.h.job("mb/branches/main", "<flow-definition><definition class='SCMBinder'/></flow-definition>")
+        for n in range(1, 4):
+            self.h.build("mb/branches/main", n, "<flow-build><actions/></flow-build>")
+        self.h.build("mb/branches/main", 4, "<flow-build><actions><com.example.oldstep.BuildAction/></actions></flow-build>")
+        out = self.h.run()
+        self.assertIn("keep old-step: still in use", out)
+        self.assertIn("jobs/mb/branches/main/builds/4/build.xml", out)
+        self.assertFalse(self.h.disabled("old-step"))
+
+    def test_only_the_latest_builds_are_read(self):
+        self.h.plugin("old-step")
+        self.h.job("app", "<project/>")
+        self.h.build("app", 1, "<build><com.example.oldstep.BuildAction/></build>")  # 6 builds ago
+        for n in range(2, 7):
+            self.h.build("app", n, "<build/>")
+        os.symlink("6", os.path.join(self.h.home, "jobs", "app", "builds", "lastSuccessfulBuild"))
+        self.h.run()
+        self.assertTrue(self.h.disabled("old-step"))
+
+    def test_jobs_named_builds_or_workspace_are_read(self):
+        self.h.plugin("old-step")
+        self.h.job("folder", "<com.cloudbees.hudson.plugins.folder.Folder/>")
+        self.h.job("folder/jobs/builds", "<project><com.example.oldstep.Publisher/></project>")
+        out = self.h.run()
+        self.assertIn("jobs/folder/jobs/builds/config.xml", out)
+        self.assertFalse(self.h.disabled("old-step"))
 
     def test_required_by_enabled_plugin_is_kept(self):
         self.h.plugin("old-lib")

@@ -87,7 +87,7 @@ A plugin is kept, with the reason in the container log, when:
 - it's in the keep setting
 - a plugin that stays enabled requires it
 - a plugin listed in `requiresInstalled` isn't installed yet
-- for `risk: job-config` entries, a job's `config.xml`, a node's `config.xml` or a top-level `*.xml` in `JENKINS_HOME` contains one of its `jobConfigPatterns`
+- for `risk: job-config` entries, a job's `config.xml`, a node's `config.xml`, a top-level `*.xml` in `JENKINS_HOME`, or the `build.xml` of one of a job's 5 latest builds contains one of its `jobConfigPatterns`. The build records catch Pipeline steps called from a `Jenkinsfile`, which never appear in `config.xml`: a build that ran `jacoco(...)` records a `hudson.plugins.jacoco.JacocoBuildAction`.
 
 Every decision is logged with the prefix `ciinabox-plugin-cleanup:`. The cleanup never stops Jenkins starting: on any error it logs and carries on.
 
@@ -106,9 +106,9 @@ jenkins:
   java_opts: -Dciinabox.pluginCleanup.keep=jacoco
 ```
 
-**Dropping a plugin from the distribution.** Add it to `removed-plugins.yaml` in the same PR. The PR check (`scripts/check-removed-plugins.py`) fails if a plugin leaves `plugins.yaml` without an entry, or if a listed plugin is still in `plugins.yaml`. If a plugin comes back, take it off the list. Use `risk: job-config` with `jobConfigPatterns` (a class or package name as it appears in `config.xml`) for any plugin that jobs or nodes can reference. Use `ui-only` only when nothing in configuration refers to it.
+**Dropping a plugin from the distribution.** Add it to `removed-plugins.yaml` in the same PR. The PR check (`scripts/check-removed-plugins.py`) fails if a plugin leaves `plugins.yaml` without an entry, or if a listed plugin is still in `plugins.yaml`. If a plugin comes back, take it off the list. Use `risk: job-config` with `jobConfigPatterns` (a class or package name as it appears in `config.xml` or a build's `build.xml`) for any plugin that jobs or nodes can reference. Use `ui-only` only when nothing in configuration refers to it.
 
-The tests are in `tests/`: `python3 -m unittest discover -s tests` (needs `pyyaml`). `tests/upgrade-test.sh <image>` starts the image twice, as two releases, on a `JENKINS_HOME` seeded from 2.414.2-b1 (the last release with Blue Ocean), and checks that Jenkins starts without SEVERE errors, the leftovers are disabled and then removed, and `jacoco` is kept for a job that uses it. It needs Docker; the PR build runs it on the image it builds.
+The tests are in `tests/`: `python3 -m unittest discover -s tests` (needs `pyyaml`). `tests/upgrade-test.sh <image>` starts the image twice, as two releases, on a `JENKINS_HOME` seeded from 2.414.2-b1 (the last release with Blue Ocean), and checks that Jenkins starts without SEVERE errors, the leftovers are disabled and then removed, and `jacoco` is kept for a Pipeline job whose build used it. It needs Docker; the PR build runs it on the image it builds.
 
 ### Customizing Job Configurations
 

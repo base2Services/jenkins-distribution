@@ -15,7 +15,8 @@ A plugin is kept, and the reason logged, when:
   - it's in the `keep` setting,
   - a plugin that stays enabled requires it (non-optional dependency),
   - a plugin it needs to be replaced by (requiresInstalled) isn't installed,
-  - it's risk `job-config` and a job, node or top-level config refers to it (jobConfigPatterns),
+  - it's risk `job-config` and a job, node or top-level config, or one of a job's latest build records
+    (Pipeline steps called from a Jenkinsfile), refers to it (jobConfigPatterns),
   - someone re-enabled it by hand after this script disabled it.
 
 Settings, from the environment or from JAVA_OPTS system properties (ciinabox.yaml can set
@@ -123,26 +124,45 @@ def required_dependencies(manifest):
     return set()
 
 
-def config_files(home):
-    for entry in os.listdir(home):
-        if entry.endswith(".xml"):
-            yield os.path.join(home, entry)
+# Pipeline jobs call a plugin's steps from a Jenkinsfile, which isn't in config.xml, but the build records
+# the step's action (e.g. JacocoBuildAction) in build.xml. Read that many of each job's latest builds.
+RECENT_BUILDS = 5
+
+
+def recent_build_records(builds_dir, count):
+    try:
+        numbers = sorted((int(e.name) for e in os.scandir(builds_dir) if e.name.isdigit() and e.is_dir(follow_symlinks=False)), reverse=True)
+    except OSError:
+        return
+    for n in numbers[:count]:
+        record = os.path.join(builds_dir, str(n), "build.xml")
+        if os.path.isfile(record):
+            yield record
+
+
+def usage_files(home, recent_builds=RECENT_BUILDS):
+    """Files that show what's in use: top-level *.xml, every job, folder and node config.xml, and the
+    build.xml of each job's latest builds. Walked once; build records beyond those are never read."""
+    files = [os.path.join(home, e) for e in sorted(os.listdir(home)) if e.endswith(".xml")]
     for top in ("jobs", "nodes"):
-        root = os.path.join(home, top)
-        for dirpath, dirnames, filenames in os.walk(root):
-            # Skip build records: only configuration matters, and builds can be huge.
-            dirnames[:] = [d for d in dirnames if d not in ("builds", "workspace", "workspace@tmp")]
-            if "config.xml" in filenames:
-                yield os.path.join(dirpath, "config.xml")
+        for dirpath, dirnames, filenames in os.walk(os.path.join(home, top)):
+            if "config.xml" not in filenames:
+                continue  # a jobs/ or branches/ container: its subfolders are jobs, whatever their names
+            files.append(os.path.join(dirpath, "config.xml"))
+            # In a job's own folder, builds/ holds build records and workspace*/ is never configuration
+            if "builds" in dirnames:
+                files.extend(recent_build_records(os.path.join(dirpath, "builds"), recent_builds))
+            dirnames[:] = [d for d in dirnames if d != "builds" and not d.startswith("workspace")]
+    return files
 
 
-def find_usage(home, patterns):
-    """Return {pattern: (count, first file)} for patterns found in configuration files."""
+def find_usage(files, patterns):
+    """Return {pattern: (count, first file)} for patterns found in the usage files."""
     hits = {}
     if not patterns:
         return hits
     encoded = [(p, p.encode()) for p in patterns]
-    for path in config_files(home):
+    for path in files:
         try:
             with open(path, "rb") as f:
                 data = f.read()
@@ -201,6 +221,7 @@ def run():
 
     # Candidates: listed, installed, and not kept for a simple reason.
     candidates = {}
+    files = None  # usage_files(), read once and only if a job-config entry is installed
     for name, entry in sorted(registry.items()):
         path = installed.get(name)
         if not path:
@@ -220,7 +241,9 @@ def run():
             log(f"keep {name}: re-enabled by hand after being disabled on {disabled_by_us[name]['at']}; add it to the keep setting to silence this")
             continue
         if entry.get("risk") == "job-config":
-            hits = find_usage(home, entry.get("jobConfigPatterns", []))
+            if files is None:
+                files = usage_files(home)
+            hits = find_usage(files, entry.get("jobConfigPatterns", []))
             if hits:
                 desc = "; ".join(f"'{p}' in {c} file(s), e.g. {os.path.relpath(f, home)}" for p, (c, f) in hits.items())
                 log(f"keep {name}: still in use ({desc})")

@@ -16,7 +16,9 @@
 #   risk               ui-only:    nothing in job or node config refers to it; safe to remove
 #                      job-config: job or node config can refer to it; kept while any does
 #   jobConfigPatterns  (job-config only) strings that show the plugin is in use when found in a job's
-#                      config.xml, a node's config.xml or a top-level *.xml in JENKINS_HOME
+#                      config.xml, a node's config.xml, a top-level *.xml in JENKINS_HOME, or the build.xml
+#                      of one of a job's 5 latest builds (Pipeline steps called from a Jenkinsfile only
+#                      show there, e.g. hudson.plugins.jacoco.JacocoBuildAction)
 
 removed:
   # 2.303.1-b1
