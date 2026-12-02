@@ -4,7 +4,7 @@ plugins:
     version: "14.21.0-1046.vb_feb_1256ee9f"
 - artifactId: "ant"
   source:
-    version: "520.vd082ecfb_16a_9"
+    version: "536.vd42b_474b_74b_f"
 - artifactId: "antisamy-markup-formatter"
   source:
     version: "173.v680e3a_b_69ff3"
@@ -74,7 +74,7 @@ plugins:
     version: "5.3.9-1156.va_4c7fef67c56"
 - artifactId: "bouncycastle-api"
   source:
-    version: "2.30.1.86.2-310.v4655f6742752"
+    version: "2.30.1.87-312.v7904f076cdfd"
 - artifactId: "branch-api"
   source:
     version: "2.1303.v9f3b_95dc329d"
@@ -111,10 +111,10 @@ plugins:
     version: "1.5.0"
 - artifactId: "config-file-provider"
   source:
-    version: "1013.v73c323e52b_1f"
+    version: "1015.v4567853b_8df9"
 - artifactId: "configuration-as-code"
   source:
-    version: "2148.v9d0c041b_a_13c"
+    version: "2153.v419360f1db_66"
 - artifactId: "configuration-as-code-secret-ssm"
   source:
     version: "1.0.1"
@@ -147,7 +147,7 @@ plugins:
     version: "88.ve78a_92f39e8e"
 - artifactId: "display-url-api"
   source:
-    version: "2.217.va_6b_de84cc74b_"
+    version: "2.226.vff1391f4a_9c4"
 - artifactId: "docker-build-publish"
   source:
     version: "1.4.0"
@@ -159,7 +159,7 @@ plugins:
     version: "653.v2f2c08eff0ec"
 - artifactId: "dockerhub-notification"
   source:
-    version: "225.ve7d7c6a_4a_e35"
+    version: "227.v33331cef36a_c"
 - artifactId: "durable-task"
   source:
     version: "686.v80ff80875b_82"
@@ -244,7 +244,7 @@ plugins:
     version: "2.22.4-449.v4ee9f4ec4123"
 - artifactId: "javadoc"
   source:
-    version: "354.vee1a_660b_4990"
+    version: "412.vfb_3b_0b_829063"
 - artifactId: "javax-activation-api"
   source:
     version: "1.2.0-8"
@@ -256,7 +256,7 @@ plugins:
     version: "2.3.9-143.v5979df3304e6"
 - artifactId: "jdk-tool"
   source:
-    version: "83.v417146707a_3d"
+    version: "105.v6cc391d48d4c"
 - artifactId: "jersey2-api"
   source:
     version: "2.48-180.ve47b_264f849b_"
@@ -286,7 +286,7 @@ plugins:
     version: "825.v2fca_37dd5b_cb_"
 - artifactId: "lockable-resources"
   source:
-    version: "1611.vd91dca_329d61"
+    version: "1612.ve6a_40d240718"
 - artifactId: "mailer"
   source:
     version: "534.v1b_36f5864073"
@@ -397,7 +397,7 @@ plugins:
     version: "7.1403.vd380b_c42e90c"
 - artifactId: "prism-api"
   source:
-    version: "1.30.0-741.v034eb_0b_0a_a_fa_"
+    version: "1.30.0-830.v51e96b_cd8df4"
 - artifactId: "promoted-builds"
   source:
     version: "1029.v979cc7835e39"
@@ -406,7 +406,7 @@ plugins:
     version: "344.v805899551b_13"
 - artifactId: "role-strategy"
   source:
-    version: "928.vc60b_edb_fea_e1"
+    version: "933.veec76415202f"
 - artifactId: "s3"
   source:
     version: "522.vc73d01440c29"
@@ -424,10 +424,10 @@ plugins:
     version: "1436.1438.v3dc5ef7d16f2"
 - artifactId: "secure-requester-whitelist"
   source:
-    version: "72.v6cce468c5513"
+    version: "85.v624c40b_e34d0"
 - artifactId: "slack"
   source:
-    version: "795.v4b_9705b_e6d47"
+    version: "857.v586f3c9318f2"
 - artifactId: "snakeyaml-api"
   source:
     version: "2.7-152.vc672728cf536"
@@ -466,7 +466,7 @@ plugins:
     version: "70.va_d9f17f859e0"
 - artifactId: "warnings-ng"
   source:
-    version: "13.10365.10367.v2db_e2de17661"
+    version: "13.10483.vd1a_1875632a_7"
 - artifactId: "workflow-aggregator"
   source:
     version: "608.v67378e9d3db_1"
