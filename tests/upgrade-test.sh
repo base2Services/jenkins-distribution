@@ -51,6 +51,12 @@ start() {
 
 # Read the whole log first: grep -q stops early, and pipefail would count docker's SIGPIPE as a miss.
 logs_have() { local log; log=$(docker logs "$1" 2>&1); grep -qF -- "$2" <<<"$log" || fail "$1: log has no '$2'"; }
+# The defaults must not use JCasC attributes that plugins have deprecated
+no_deprecated_jcasc() {
+  local log; log=$(docker logs "$1" 2>&1)
+  local pattern="is an obsolete attribute name|manageHooks is deprecated|legacy format \\(without explicit TYPE prefix\\)|Loading deprecated attribute 'permissions'"
+  if grep -qE "$pattern" <<<"$log"; then grep -E "$pattern" <<<"$log" | head -10; fail "$1: deprecated JCasC in the defaults"; fi
+}
 no_severe() {
   local n; n=$(docker logs "$1" 2>&1 | grep -cE "[[:space:]]SEVERE[[:space:]]" || true)
   [ "$n" -eq 0 ] || { docker logs "$1" 2>&1 | grep -E -A5 "[[:space:]]SEVERE[[:space:]]" | head -60; fail "$1: $n SEVERE log lines"; }
@@ -67,6 +73,7 @@ docker run --rm --platform linux/amd64 -v "$VOLUME:/var/jenkins_home" -v "$HERE/
 echo "== first start with the cleanup (release 2.999.1-b1)"
 start "$RUN-1" 2.999.1-b1
 no_severe "$RUN-1"
+no_deprecated_jcasc "$RUN-1"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: mode=auto version=2.999.1-b1"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable blueocean:"
 logs_have "$RUN-1" "ciinabox-plugin-cleanup: disable greenballs:"

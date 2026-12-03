@@ -2,8 +2,11 @@
 jenkins:
   authorizationStrategy:
     globalMatrix:
-      permissions:
-      - "Overall/Administer:ciinabox"
+      entries:
+      - user:
+          name: "ciinabox"
+          permissions:
+          - "Overall/Administer"
   clouds:
   - amazonEC2:
       name: "linux"
@@ -82,7 +85,6 @@ unclassified:
     endpoints:
     - bitbucketCloudEndpoint:
         enableCache: false
-        manageHooks: false
         repositoriesCacheDuration: 0
         teamCacheDuration: 0
   location:
@@ -108,7 +110,7 @@ unclassified:
                   trust: "gitHubTrustPermissions"
   gitHubPluginConfig:
     hookUrl: "http://localhost:8080/github-webhook/"
-  gitSCM:
+  scmGit:
     createAccountBasedOnEmail: false
   mavenModuleSet:
     localRepository: "default"
