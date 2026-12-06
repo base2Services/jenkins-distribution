@@ -93,7 +93,7 @@ plugins:
     url: "https://s3-ap-southeast-2.amazonaws.com/base2.packages.ap-southeast-2.public/ciinabox/plugins/0.13.1/ciinabox-gitops-plugin.hpi"
 - artifactId: "cloudbees-bitbucket-branch-source"
   source:
-    version: "937.4.0"
+    version: "938.0.0"
 - artifactId: "cloudbees-folder"
   source:
     version: "6.1107.v31f8955765c8"
@@ -123,7 +123,7 @@ plugins:
     version: "805.v9d1393350780"
 - artifactId: "credentials"
   source:
-    version: "1521.v1e4763284417"
+    version: "1522.v3c31b_8ea_06fe"
 - artifactId: "credentials-binding"
   source:
     version: "728.v902a_273b_8947"
@@ -201,7 +201,7 @@ plugins:
     version: "137.ve0060b_432302"
 - artifactId: "github"
   source:
-    version: "1.47.0"
+    version: "1.48.0"
 - artifactId: "github-api"
   source:
     version: "1.330-492.v3941a_032db_2a_"
@@ -213,7 +213,7 @@ plugins:
     version: "1988.v87ea_66346560"
 - artifactId: "github-checks"
   source:
-    version: "717.v107022b_fe5fb_"
+    version: "720.v0db_ec94b_9e9a_"
 - artifactId: "github-oauth"
   source:
     version: "685.v53b_070455063"
@@ -265,13 +265,13 @@ plugins:
     version: "3.23-e6d2843d355d"
 - artifactId: "job-dsl"
   source:
-    version: "3752.vb_199526b_20c3"
+    version: "3759.v91c1108cc4dd"
 - artifactId: "jobConfigHistory"
   source:
     version: "1380.v762185b_9a_793"
 - artifactId: "jquery3-api"
   source:
-    version: "3.7.1-687.v68d468e40b_30"
+    version: "3.8.0-763.vde263c2767db_"
 - artifactId: "jsch"
   source:
     version: "0.2.16-95.v3eecb_55fa_b_78"
@@ -328,7 +328,7 @@ plugins:
     version: "1.6.6"
 - artifactId: "nunit"
   source:
-    version: "648.vdc8c6431f464"
+    version: "663.v245706e72266"
 - artifactId: "okhttp-api"
   source:
     version: "5.5.0-242.v1482d48d3ea_3"
@@ -346,7 +346,7 @@ plugins:
     version: "767.v48d5c10b_1899"
 - artifactId: "pipeline-build-step"
   source:
-    version: "605.v00486e8f4b_3e"
+    version: "609.v509153b_3e9ed"
 - artifactId: "pipeline-github"
   source:
     version: "2.8-191.cb_1a_07f10b_a_f"
@@ -406,7 +406,7 @@ plugins:
     version: "344.v805899551b_13"
 - artifactId: "role-strategy"
   source:
-    version: "933.veec76415202f"
+    version: "939.v879b_ca_273e44"
 - artifactId: "s3"
   source:
     version: "522.vc73d01440c29"
@@ -466,7 +466,7 @@ plugins:
     version: "70.va_d9f17f859e0"
 - artifactId: "warnings-ng"
   source:
-    version: "13.10495.vc34e5a_cdfe11"
+    version: "13.10497.v65d1b_8b_eee1c"
 - artifactId: "workflow-aggregator"
   source:
     version: "608.v67378e9d3db_1"
@@ -493,7 +493,7 @@ plugins:
     version: "487.v41313a_96b_65d"
 - artifactId: "workflow-step-api"
   source:
-    version: "724.v538c2362b_dfb_"
+    version: "730.vdc9cb_b_1ea_43a_"
 - artifactId: "workflow-support"
   source:
     version: "1035.v6a_23b_e298a_5d"
