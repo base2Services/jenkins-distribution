@@ -46,7 +46,7 @@ plugins:
     version: "2.56.0-80.v7a_7cdf2f4dc8"
 - artifactId: "aws-secrets-manager-credentials-provider"
   source:
-    version: "2.227.v1b_359849c4a_2"
+    version: "2.232.v40f90f21f7cb"
 - artifactId: "aws-secrets-manager-secret-source"
   source:
     version: "2.87.v49cc86c50c3b_"
@@ -111,10 +111,10 @@ plugins:
     version: "1.5.0"
 - artifactId: "config-file-provider"
   source:
-    version: "1015.v4567853b_8df9"
+    version: "1016.v45ec4d9795b_c"
 - artifactId: "configuration-as-code"
   source:
-    version: "2153.v419360f1db_66"
+    version: "2158.v19094c26f825"
 - artifactId: "configuration-as-code-secret-ssm"
   source:
     version: "1.0.1"
@@ -132,7 +132,7 @@ plugins:
     version: "2.569.v5ddb_c9b_a_7264"
 - artifactId: "data-tables-api"
   source:
-    version: "2.3.8-1647.vb_492e141cc87"
+    version: "2.3.8-1673.vf661a_d2c895c"
 - artifactId: "declarative-pipeline-migration-assistant"
   source:
     version: "1.6.8"
@@ -162,7 +162,7 @@ plugins:
     version: "227.v33331cef36a_c"
 - artifactId: "durable-task"
   source:
-    version: "686.v80ff80875b_82"
+    version: "691.v5cfa_3c3da_a_03"
 - artifactId: "ec2"
   source:
     version: "2068.vd80935072db_b_"
@@ -177,7 +177,7 @@ plugins:
     version: "1.1.44"
 - artifactId: "email-ext"
   source:
-    version: "2038.v7b_8817a_499d9"
+    version: "2094.v5302a_239e72c"
 - artifactId: "extended-read-permission"
   source:
     version: "92.v1b_f0c20b_75db_"
@@ -192,10 +192,10 @@ plugins:
     version: "4.1977.v0f55b_7ee93a_4"
 - artifactId: "git"
   source:
-    version: "5.11.0"
+    version: "5.11.1"
 - artifactId: "git-client"
   source:
-    version: "6.7.1"
+    version: "6.7.2"
 - artifactId: "git-server"
   source:
     version: "137.ve0060b_432302"
@@ -210,7 +210,7 @@ plugins:
     version: "1.2.4"
 - artifactId: "github-branch-source"
   source:
-    version: "1988.v87ea_66346560"
+    version: "1989.v8b_98b_d4859b_7"
 - artifactId: "github-checks"
   source:
     version: "720.v0db_ec94b_9e9a_"
@@ -361,7 +361,7 @@ plugins:
     version: "1053.v9df19e6ceed2"
 - artifactId: "pipeline-input-step"
   source:
-    version: "568.v0c9db_2652741"
+    version: "569.v0f8e151653c2"
 - artifactId: "pipeline-milestone-step"
   source:
     version: "152.v6e22b_8cfc66c"
@@ -406,7 +406,7 @@ plugins:
     version: "344.v805899551b_13"
 - artifactId: "role-strategy"
   source:
-    version: "939.v879b_ca_273e44"
+    version: "942.v6fa_e874407e6"
 - artifactId: "s3"
   source:
     version: "522.vc73d01440c29"
@@ -451,7 +451,7 @@ plugins:
     version: "1876.va_195a_b_645f3f"
 - artifactId: "timestamper"
   source:
-    version: "1.31"
+    version: "1.32"
 - artifactId: "token-macro"
   source:
     version: "477.vd4f0dc3cb_cf1"
