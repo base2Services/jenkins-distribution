@@ -1,7 +1,7 @@
 plugins:
 - artifactId: "analysis-model-api"
   source:
-    version: "14.21.0-1046.vb_feb_1256ee9f"
+    version: "14.22.0-1066.vb_4c7092d0579"
 - artifactId: "ant"
   source:
     version: "536.vd42b_474b_74b_f"
@@ -52,7 +52,7 @@ plugins:
     version: "2.87.v49cc86c50c3b_"
 - artifactId: "azure-credentials"
   source:
-    version: "426.v5627e6a_4c7a_7"
+    version: "444.v97d1a_0335484"
 - artifactId: "azure-devops-branch-source"
   source:
     version: "0.1.1"
@@ -189,13 +189,13 @@ plugins:
     version: "7.3.1-1013.v0835a_879ec6d"
 - artifactId: "forensics-api"
   source:
-    version: "4.1977.v0f55b_7ee93a_4"
+    version: "4.2001.v9e641a_14d1e0"
 - artifactId: "git"
   source:
     version: "5.11.1"
 - artifactId: "git-client"
   source:
-    version: "6.7.2"
+    version: "6.7.3"
 - artifactId: "git-server"
   source:
     version: "137.ve0060b_432302"
@@ -274,7 +274,7 @@ plugins:
     version: "3.8.0-763.vde263c2767db_"
 - artifactId: "jsch"
   source:
-    version: "0.2.16-95.v3eecb_55fa_b_78"
+    version: "2.28.3-111.v10294d67b_f72"
 - artifactId: "json-path-api"
   source:
     version: "3.0.0-236.v4298487c9d01"
@@ -286,7 +286,7 @@ plugins:
     version: "825.v2fca_37dd5b_cb_"
 - artifactId: "lockable-resources"
   source:
-    version: "1615.vda_dd7556473b_"
+    version: "1622.v2a_8223e4f70e"
 - artifactId: "mailer"
   source:
     version: "534.v1b_36f5864073"
@@ -316,7 +316,7 @@ plugins:
     version: "1.5.0"
 - artifactId: "multibranch-build-strategy-extension"
   source:
-    version: "104.vda_768fd6f005"
+    version: "107.v0fe4838a_1a_f5"
 - artifactId: "netty-api"
   source:
     version: "4.2.18.Final-34.v861b_21a_78c0f"
@@ -427,7 +427,7 @@ plugins:
     version: "85.v624c40b_e34d0"
 - artifactId: "slack"
   source:
-    version: "857.v586f3c9318f2"
+    version: "858.v07590e07ffa_e"
 - artifactId: "snakeyaml-api"
   source:
     version: "2.7-152.vc672728cf536"
