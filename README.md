@@ -11,6 +11,22 @@ Key features of this Jenkins distribution include:
 - Customizable job configurations and build strategies
 - Support for cloud-based agent provisioning
 
+## Releases
+
+A release is published as a **pre-release**, tested, then promoted.
+
+1. **Publish as a pre-release** with release notes:
+   `gh release create <tag> --target <master sha> --prerelease --title <tag> --notes-file notes.md --generate-notes`.
+   `release-image.yml` builds and pushes `ghcr.io/base2services/jenkins-distribution:<tag>`. `:lts` doesn't move.
+2. **Test it.** Run the gitops end-to-end suite on `:<tag>`. It lives in
+   [ciinabox-gitops-dev-stack](https://github.com/ciinabox/ciinabox-gitops-dev-stack), and its `docs/release.md` covers the whole release.
+   Add the results to the release notes.
+3. **Promote it:** `gh release edit <tag> --prerelease=false --latest`. GitHub sends a `released` event. Because the release is now the Latest release, `promote-lts.yml` points `:lts` at the image `:<tag>` names, by digest, without rebuilding it. So `:lts` is the image that was tested.
+
+`promote-lts.yml` can also be run by hand (`gh workflow run promote-lts.yml -f tag=<tag>`). That points `:lts` at any release's image, for example to roll it back.
+
+A release published straight as a full release still works: `promote-lts.yml` waits for `release-image.yml` to push the image, then promotes it. A full release that isn't Latest, such as a fix to an older line, leaves `:lts` alone.
+
 ## Repository Structure
 
 - `Dockerfile`: Defines the custom Jenkins image build

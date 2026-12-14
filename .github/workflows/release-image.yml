@@ -1,5 +1,8 @@
 name: release docker image
 
+# Builds and pushes ghcr.io/base2services/jenkins-distribution:<tag> for every published release,
+# pre-releases included. It doesn't move :lts: promote-lts.yml does that when the release becomes
+# a full release, after its end-to-end tests (see "Releases" in the README).
 on:
   release:
     types: [published]
@@ -31,6 +34,6 @@ jobs:
       with:
         push: true
         platforms: linux/amd64,linux/arm64
-        tags: ghcr.io/base2services/jenkins-distribution:${{ github.event.release.tag_name }},ghcr.io/base2services/jenkins-distribution:lts
+        tags: ghcr.io/base2services/jenkins-distribution:${{ github.event.release.tag_name }}
         build-args: |
           CIINABOX_DISTRIBUTION_VERSION=${{ github.event.release.tag_name }}

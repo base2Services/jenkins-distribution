@@ -1,0 +1,77 @@
+name: promote release to lts
+
+# Points ghcr.io/base2services/jenkins-distribution:lts at a release's image, by digest, without
+# rebuilding it, so :lts is exactly the image the end-to-end tests ran.
+#
+# - On `released`: a pre-release was changed to a full release, or a release was published as a
+#   full release (then release-image.yml is still building it, so this waits for the image). It
+#   moves :lts only when the release is the repository's Latest release, so a fix to an older line
+#   doesn't take :lts backwards.
+# - On workflow_dispatch: moves :lts to the given tag, whatever it is. Use it to roll :lts back.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to point :lts at (e.g. 2.580.3-b5)
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: promote-lts
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Point :lts at the release's image
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/base2services/jenkins-distribution
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - name: Check the release is the Latest release
+      if: github.event_name == 'release'
+      id: latest
+      run: |
+        latest=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+        if [ "$latest" = "$TAG" ]; then
+          echo "promote=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "promote=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::$TAG isn't the Latest release ($latest), so :lts stays where it is"
+        fi
+
+    - name: Set up Docker Buildx
+      if: github.event_name == 'workflow_dispatch' || steps.latest.outputs.promote == 'true'
+      uses: docker/setup-buildx-action@v3
+
+    - name: Login to GitHub Container Repository
+      if: github.event_name == 'workflow_dispatch' || steps.latest.outputs.promote == 'true'
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Wait for the release's image
+      if: github.event_name == 'workflow_dispatch' || steps.latest.outputs.promote == 'true'
+      run: |
+        # A release published straight as a full release is still being built by release-image.yml
+        for i in $(seq 1 90); do
+          if docker buildx imagetools inspect "$IMAGE:$TAG" > /dev/null 2>&1; then exit 0; fi
+          echo "waiting for $IMAGE:$TAG ($i/90)"
+          sleep 60
+        done
+        echo "::error::$IMAGE:$TAG wasn't pushed within 90 minutes"
+        exit 1
+
+    - name: Point :lts at it
+      if: github.event_name == 'workflow_dispatch' || steps.latest.outputs.promote == 'true'
+      run: |
+        docker buildx imagetools create --tag "$IMAGE:lts" "$IMAGE:$TAG"
+        docker buildx imagetools inspect "$IMAGE:lts" | head -3
