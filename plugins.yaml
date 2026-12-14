@@ -1,7 +1,7 @@
 plugins:
 - artifactId: "analysis-model-api"
   source:
-    version: "14.21.0-1046.vb_feb_1256ee9f"
+    version: "14.22.0-1066.vb_4c7092d0579"
 - artifactId: "ant"
   source:
     version: "536.vd42b_474b_74b_f"
@@ -52,7 +52,7 @@ plugins:
     version: "2.87.v49cc86c50c3b_"
 - artifactId: "azure-credentials"
   source:
-    version: "426.v5627e6a_4c7a_7"
+    version: "444.v97d1a_0335484"
 - artifactId: "azure-devops-branch-source"
   source:
     version: "0.1.1"
@@ -114,7 +114,7 @@ plugins:
     version: "1016.v45ec4d9795b_c"
 - artifactId: "configuration-as-code"
   source:
-    version: "2158.v19094c26f825"
+    version: "2160.v83dd55ee0c65"
 - artifactId: "configuration-as-code-secret-ssm"
   source:
     version: "1.0.1"
@@ -123,7 +123,7 @@ plugins:
     version: "805.v9d1393350780"
 - artifactId: "credentials"
   source:
-    version: "1522.v3c31b_8ea_06fe"
+    version: "1525.va_cb_e1fa_4cc2a_"
 - artifactId: "credentials-binding"
   source:
     version: "728.v902a_273b_8947"
@@ -162,13 +162,13 @@ plugins:
     version: "227.v33331cef36a_c"
 - artifactId: "durable-task"
   source:
-    version: "691.v5cfa_3c3da_a_03"
+    version: "693.v48cb_3a_dd448a_"
 - artifactId: "ec2"
   source:
     version: "2068.vd80935072db_b_"
 - artifactId: "echarts-api"
   source:
-    version: "6.1.0-1321.v86c4c5114494"
+    version: "6.1.0-1392.v4a_7d145e6d11"
 - artifactId: "eddsa-api"
   source:
     version: "0.3.0.1-29.v67e9a_1c969b_b_"
@@ -177,7 +177,7 @@ plugins:
     version: "1.1.44"
 - artifactId: "email-ext"
   source:
-    version: "2094.v5302a_239e72c"
+    version: "2096.vb_ed60b_4f19a_5"
 - artifactId: "extended-read-permission"
   source:
     version: "92.v1b_f0c20b_75db_"
@@ -189,13 +189,13 @@ plugins:
     version: "7.3.1-1013.v0835a_879ec6d"
 - artifactId: "forensics-api"
   source:
-    version: "4.1977.v0f55b_7ee93a_4"
+    version: "4.2006.v7c04e878a_d1f"
 - artifactId: "git"
   source:
     version: "5.11.1"
 - artifactId: "git-client"
   source:
-    version: "6.7.2"
+    version: "6.7.3"
 - artifactId: "git-server"
   source:
     version: "137.ve0060b_432302"
@@ -274,7 +274,7 @@ plugins:
     version: "3.8.0-763.vde263c2767db_"
 - artifactId: "jsch"
   source:
-    version: "0.2.16-95.v3eecb_55fa_b_78"
+    version: "2.28.3-111.v10294d67b_f72"
 - artifactId: "json-path-api"
   source:
     version: "3.0.0-236.v4298487c9d01"
@@ -286,7 +286,7 @@ plugins:
     version: "825.v2fca_37dd5b_cb_"
 - artifactId: "lockable-resources"
   source:
-    version: "1615.vda_dd7556473b_"
+    version: "1630.v143c1ce00b_b_5"
 - artifactId: "mailer"
   source:
     version: "534.v1b_36f5864073"
@@ -316,7 +316,7 @@ plugins:
     version: "1.5.0"
 - artifactId: "multibranch-build-strategy-extension"
   source:
-    version: "104.vda_768fd6f005"
+    version: "107.v0fe4838a_1a_f5"
 - artifactId: "netty-api"
   source:
     version: "4.2.18.Final-34.v861b_21a_78c0f"
@@ -427,7 +427,7 @@ plugins:
     version: "85.v624c40b_e34d0"
 - artifactId: "slack"
   source:
-    version: "857.v586f3c9318f2"
+    version: "858.v07590e07ffa_e"
 - artifactId: "snakeyaml-api"
   source:
     version: "2.7-152.vc672728cf536"
@@ -466,7 +466,7 @@ plugins:
     version: "70.va_d9f17f859e0"
 - artifactId: "warnings-ng"
   source:
-    version: "13.10497.v65d1b_8b_eee1c"
+    version: "13.10513.v07e1b_1608694"
 - artifactId: "workflow-aggregator"
   source:
     version: "608.v67378e9d3db_1"
@@ -478,7 +478,7 @@ plugins:
     version: "1129.v60e3c7e6654d"
 - artifactId: "workflow-cps"
   source:
-    version: "4403.4405.va_b_cdb_b_d0b_89f"
+    version: "4407.v05c0cb_8fb_827"
 - artifactId: "workflow-durable-task-step"
   source:
     version: "1479.v56e587f413a_7"
