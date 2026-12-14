@@ -222,8 +222,8 @@ plugins:
     version: "6.3.0-133.v302f2e9feb_85"
 - artifactId: "gitlab-branch-source"
   source:
-    version: "749.v63a_c68676751-ciinabox.1"
-    url: "https://s3-ap-southeast-2.amazonaws.com/base2.packages.ap-southeast-2.public/ciinabox/plugins/749.v63a_c68676751-ciinabox.1/gitlab-branch-source.hpi"
+    version: "751.v1c8069c57e13-ciinabox.1"
+    url: "https://s3-ap-southeast-2.amazonaws.com/base2.packages.ap-southeast-2.public/ciinabox/plugins/751.v1c8069c57e13-ciinabox.1/gitlab-branch-source.hpi"
 - artifactId: "gitlab-oauth"
   source:
     version: "1.31"
