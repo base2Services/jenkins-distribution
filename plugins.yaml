@@ -165,7 +165,7 @@ plugins:
     version: "693.v48cb_3a_dd448a_"
 - artifactId: "ec2"
   source:
-    version: "2068.vd80935072db_b_"
+    version: "2071.v09e1d178b_f3d"
 - artifactId: "echarts-api"
   source:
     version: "6.1.0-1392.v4a_7d145e6d11"
@@ -213,7 +213,7 @@ plugins:
     version: "1989.v8b_98b_d4859b_7"
 - artifactId: "github-checks"
   source:
-    version: "720.v0db_ec94b_9e9a_"
+    version: "722.v7a_d15b_1d0db_f"
 - artifactId: "github-oauth"
   source:
     version: "685.v53b_070455063"
@@ -286,7 +286,7 @@ plugins:
     version: "825.v2fca_37dd5b_cb_"
 - artifactId: "lockable-resources"
   source:
-    version: "1630.v143c1ce00b_b_5"
+    version: "1633.vfa_1a_23e30db_2"
 - artifactId: "mailer"
   source:
     version: "534.v1b_36f5864073"
@@ -343,7 +343,7 @@ plugins:
     version: "893.va_383a_9b_a_4c11"
 - artifactId: "pipeline-aws"
   source:
-    version: "767.v48d5c10b_1899"
+    version: "779.v9ca_09b_01e5f3"
 - artifactId: "pipeline-build-step"
   source:
     version: "609.v509153b_3e9ed"
@@ -367,13 +367,13 @@ plugins:
     version: "152.v6e22b_8cfc66c"
 - artifactId: "pipeline-model-api"
   source:
-    version: "2.2293.v6e7193cec599"
+    version: "2.2296.vdf475b_647b_d8"
 - artifactId: "pipeline-model-definition"
   source:
-    version: "2.2293.v6e7193cec599"
+    version: "2.2296.vdf475b_647b_d8"
 - artifactId: "pipeline-model-extensions"
   source:
-    version: "2.2293.v6e7193cec599"
+    version: "2.2296.vdf475b_647b_d8"
 - artifactId: "pipeline-rest-api"
   source:
     version: "2.41"
@@ -382,7 +382,7 @@ plugins:
     version: "345.va_96187909426"
 - artifactId: "pipeline-stage-tags-metadata"
   source:
-    version: "2.2293.v6e7193cec599"
+    version: "2.2296.vdf475b_647b_d8"
 - artifactId: "pipeline-stage-view"
   source:
     version: "2.41"
@@ -394,7 +394,7 @@ plugins:
     version: "199.v9f8e1f741799"
 - artifactId: "plugin-util-api"
   source:
-    version: "7.1403.vd380b_c42e90c"
+    version: "7.1450.v332b_9d8a_c2df"
 - artifactId: "prism-api"
   source:
     version: "1.30.0-830.v51e96b_cd8df4"
@@ -451,7 +451,7 @@ plugins:
     version: "1876.va_195a_b_645f3f"
 - artifactId: "timestamper"
   source:
-    version: "1.32"
+    version: "1042.v7996c05c9c96"
 - artifactId: "token-macro"
   source:
     version: "477.vd4f0dc3cb_cf1"
