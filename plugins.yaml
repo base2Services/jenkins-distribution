@@ -286,7 +286,7 @@ plugins:
     version: "825.v2fca_37dd5b_cb_"
 - artifactId: "lockable-resources"
   source:
-    version: "1633.vfa_1a_23e30db_2"
+    version: "1634.vea_5181964529"
 - artifactId: "mailer"
   source:
     version: "534.v1b_36f5864073"
@@ -427,7 +427,7 @@ plugins:
     version: "85.v624c40b_e34d0"
 - artifactId: "slack"
   source:
-    version: "858.v07590e07ffa_e"
+    version: "861.v0d746f349ed6"
 - artifactId: "snakeyaml-api"
   source:
     version: "2.7-152.vc672728cf536"
@@ -475,7 +475,7 @@ plugins:
     version: "1429.v7a_1b_efb_a_f7c5"
 - artifactId: "workflow-basic-steps"
   source:
-    version: "1129.v60e3c7e6654d"
+    version: "1135.va_71e373564a_3"
 - artifactId: "workflow-cps"
   source:
     version: "4407.v05c0cb_8fb_827"
@@ -493,7 +493,7 @@ plugins:
     version: "487.v41313a_96b_65d"
 - artifactId: "workflow-step-api"
   source:
-    version: "730.vdc9cb_b_1ea_43a_"
+    version: "741.v5263d8b_93a_2b_"
 - artifactId: "workflow-support"
   source:
     version: "1035.v6a_23b_e298a_5d"
