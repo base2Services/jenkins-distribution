@@ -52,7 +52,7 @@ plugins:
     version: "2.87.v49cc86c50c3b_"
 - artifactId: "azure-credentials"
   source:
-    version: "444.v97d1a_0335484"
+    version: "446.vdb_103a_6e593c"
 - artifactId: "azure-devops-branch-source"
   source:
     version: "0.1.2"
@@ -71,7 +71,7 @@ plugins:
     version: "4.1.0"
 - artifactId: "bootstrap5-api"
   source:
-    version: "5.3.9-1156.va_4c7fef67c56"
+    version: "5.3.9-1186.v532617620c70"
 - artifactId: "bouncycastle-api"
   source:
     version: "2.30.1.87-312.v7904f076cdfd"
@@ -114,7 +114,7 @@ plugins:
     version: "1016.v45ec4d9795b_c"
 - artifactId: "configuration-as-code"
   source:
-    version: "2160.v83dd55ee0c65"
+    version: "2165.vcf993974c8eb_"
 - artifactId: "configuration-as-code-secret-ssm"
   source:
     version: "1.0.1"
@@ -123,7 +123,7 @@ plugins:
     version: "805.v9d1393350780"
 - artifactId: "credentials"
   source:
-    version: "1525.va_cb_e1fa_4cc2a_"
+    version: "1527.v7e6fddefd489"
 - artifactId: "credentials-binding"
   source:
     version: "728.v902a_273b_8947"
@@ -132,7 +132,7 @@ plugins:
     version: "2.569.v5ddb_c9b_a_7264"
 - artifactId: "data-tables-api"
   source:
-    version: "2.3.8-1673.vf661a_d2c895c"
+    version: "2.3.8-1684.v7368a_707ffd9"
 - artifactId: "declarative-pipeline-migration-assistant"
   source:
     version: "1.6.8"
@@ -156,7 +156,7 @@ plugins:
     version: "477.v289085a_b_6896"
 - artifactId: "docker-workflow"
   source:
-    version: "653.v2f2c08eff0ec"
+    version: "711.v9a_769b_0e1007"
 - artifactId: "dockerhub-notification"
   source:
     version: "227.v33331cef36a_c"
@@ -168,7 +168,7 @@ plugins:
     version: "2071.v09e1d178b_f3d"
 - artifactId: "echarts-api"
   source:
-    version: "6.1.0-1392.v4a_7d145e6d11"
+    version: "6.1.0-1396.v0cc8ccf1dfee"
 - artifactId: "eddsa-api"
   source:
     version: "0.3.0.1-29.v67e9a_1c969b_b_"
@@ -189,7 +189,7 @@ plugins:
     version: "7.3.1-1013.v0835a_879ec6d"
 - artifactId: "forensics-api"
   source:
-    version: "4.2006.v7c04e878a_d1f"
+    version: "4.2013.va_a_5b_6b_e97169"
 - artifactId: "git"
   source:
     version: "5.11.1"
@@ -265,7 +265,7 @@ plugins:
     version: "3.23-e6d2843d355d"
 - artifactId: "job-dsl"
   source:
-    version: "3759.v91c1108cc4dd"
+    version: "3769.v773522c3e505"
 - artifactId: "jobConfigHistory"
   source:
     version: "1380.v762185b_9a_793"
@@ -274,7 +274,7 @@ plugins:
     version: "3.8.0-763.vde263c2767db_"
 - artifactId: "jsch"
   source:
-    version: "2.28.3-111.v10294d67b_f72"
+    version: "2.28.9-115.v900409b_63eb_8"
 - artifactId: "json-path-api"
   source:
     version: "3.0.0-236.v4298487c9d01"
@@ -286,13 +286,13 @@ plugins:
     version: "825.v2fca_37dd5b_cb_"
 - artifactId: "lockable-resources"
   source:
-    version: "1633.vfa_1a_23e30db_2"
+    version: "1646.vf940dd7434fc"
 - artifactId: "mailer"
   source:
     version: "534.v1b_36f5864073"
 - artifactId: "matrix-auth"
   source:
-    version: "3.3"
+    version: "3.3.1"
 - artifactId: "matrix-project"
   source:
     version: "954.v656d2cf610c4"
@@ -310,7 +310,7 @@ plugins:
     version: "2.20.1-199.v8ce76b_c93542"
 - artifactId: "msbuild"
   source:
-    version: "1.47"
+    version: "1.48"
 - artifactId: "mstestrunner"
   source:
     version: "1.5.0"
@@ -388,16 +388,16 @@ plugins:
     version: "2.41"
 - artifactId: "pipeline-utility-steps"
   source:
-    version: "3.810.va_7672d206740"
+    version: "3.816.va_79220a_c9111"
 - artifactId: "plain-credentials"
   source:
     version: "199.v9f8e1f741799"
 - artifactId: "plugin-util-api"
   source:
-    version: "7.1450.v332b_9d8a_c2df"
+    version: "7.1456.v5eea_17588b_b_4"
 - artifactId: "prism-api"
   source:
-    version: "1.30.0-830.v51e96b_cd8df4"
+    version: "1.30.0-881.v4b_4e37b_95122"
 - artifactId: "promoted-builds"
   source:
     version: "1029.v979cc7835e39"
@@ -406,7 +406,7 @@ plugins:
     version: "344.v805899551b_13"
 - artifactId: "role-strategy"
   source:
-    version: "942.v6fa_e874407e6"
+    version: "950.vd82b_802f9df0"
 - artifactId: "s3"
   source:
     version: "522.vc73d01440c29"
@@ -427,7 +427,7 @@ plugins:
     version: "85.v624c40b_e34d0"
 - artifactId: "slack"
   source:
-    version: "858.v07590e07ffa_e"
+    version: "862.v5d6f391091f6"
 - artifactId: "snakeyaml-api"
   source:
     version: "2.7-152.vc672728cf536"
@@ -463,10 +463,10 @@ plugins:
     version: "2.128.va_244465cf98a_"
 - artifactId: "variant"
   source:
-    version: "70.va_d9f17f859e0"
+    version: "88.ve669a_7ecb_e39"
 - artifactId: "warnings-ng"
   source:
-    version: "13.10513.v07e1b_1608694"
+    version: "13.10563.va_dea_931a_7824"
 - artifactId: "workflow-aggregator"
   source:
     version: "608.v67378e9d3db_1"
@@ -475,10 +475,10 @@ plugins:
     version: "1429.v7a_1b_efb_a_f7c5"
 - artifactId: "workflow-basic-steps"
   source:
-    version: "1129.v60e3c7e6654d"
+    version: "1135.va_71e373564a_3"
 - artifactId: "workflow-cps"
   source:
-    version: "4407.v05c0cb_8fb_827"
+    version: "4410.vb_cd9345ec5d5"
 - artifactId: "workflow-durable-task-step"
   source:
     version: "1479.v56e587f413a_7"
@@ -493,7 +493,7 @@ plugins:
     version: "487.v41313a_96b_65d"
 - artifactId: "workflow-step-api"
   source:
-    version: "730.vdc9cb_b_1ea_43a_"
+    version: "741.v5263d8b_93a_2b_"
 - artifactId: "workflow-support"
   source:
     version: "1035.v6a_23b_e298a_5d"
